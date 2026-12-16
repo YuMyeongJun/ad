@@ -25,3 +25,8 @@ npm run build    # dist/ 를 아무 정적 호스팅(GitHub Pages, Netlify 등)�
 | 릴스/쇼츠용 영상 저장 | `canvas.captureStream` + 오디오 스트림 → MediaRecorder (mp4 우선, 미지원 시 webm), 720×1280 |
 | 친구에게 링크 공유 | 캐릭터·자막·목소리 설정을 URL 해시에 담아 Web Share API / 클립보드 복사 |
 | 광고 배너 영역 | `src/components/AdBanner.jsx` — 320×50 플레이스홀더 (애드센스 `<ins>` 로 교체) |
+
+## 배포 (GitHub Pages)
+
+`.github/workflows/deploy-pages.yml` 이 푸시할 때마다 빌드 후 Pages 에 배포합니다.
+처음 한 번만 **Settings → Pages → Build and deployment → Source: GitHub Actions** 로 설정하세요.
