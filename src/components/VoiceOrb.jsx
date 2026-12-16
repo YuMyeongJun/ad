@@ -16,7 +16,7 @@ const PALETTE = {
  * 녹음 버튼 겸 오디오 비주얼라이저.
  * 유리 구슬 안에서 여러 겹의 파형이 마이크/재생 음량(live.level)에 맞춰 일렁인다.
  */
-export default function VoiceOrb({ live, recording, elapsed, disabled, onClick, label }) {
+export default function VoiceOrb({ live, recording, elapsed, disabled, onClick, label, max = MAX_RECORD_SEC, ariaLabel }) {
   const canvasRef = useRef(null)
   const glowRef = useRef(null)
   const recRef = useRef(recording)
@@ -135,14 +135,14 @@ export default function VoiceOrb({ live, recording, elapsed, disabled, onClick, 
     return () => cancelAnimationFrame(raf)
   }, [live])
 
-  const prog = Math.min(1, elapsed / MAX_RECORD_SEC)
+  const prog = Math.min(1, elapsed / max)
 
   return (
     <div className="flex shrink-0 flex-col items-center gap-1.5">
       <motion.button
         onClick={onClick}
         disabled={disabled}
-        aria-label={recording ? '녹음 멈추기' : '녹음하기'}
+        aria-label={ariaLabel || (recording ? '녹음 멈추기' : '녹음하기')}
         whileTap={{ scale: 0.88 }}
         animate={{ scale: recording ? 1.06 : 1 }}
         transition={SPRING}

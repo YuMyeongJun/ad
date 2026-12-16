@@ -172,3 +172,52 @@ export function playReel(voice, songId, recordDest) {
     stop: finish,
   }
 }
+
+/**
+ * AudioBuffer 하나를 재생한다. (제시음·녹음 다시듣기 공용)
+ * @param {{gain?:number, delay?:number, dest?:AudioNode}} opts dest: 영상 저장용 오디오 노드
+ */
+export function playBuffer(buffer, { gain = 1, delay = 0.05, dest } = {}) {
+  const ac = getAudioContext()
+  const g = ac.createGain()
+  g.gain.value = gain
+  const analyser = ac.createAnalyser()
+  analyser.fftSize = 1024
+  analyser.smoothingTimeConstant = 0.25
+  g.connect(analyser)
+  g.connect(ac.destination)
+  if (dest) g.connect(dest)
+  const src = ac.createBufferSource()
+  src.buffer = buffer
+  src.connect(g)
+  src.start(ac.currentTime + delay)
+  let finished = false
+  let resolveDone
+  const done = new Promise((r) => (resolveDone = r))
+  const finish = () => {
+    if (finished) return
+    finished = true
+    clearTimeout(timer)
+    try {
+      src.stop()
+    } catch {
+      /* noop */
+    }
+    setTimeout(() => g.disconnect(), 100)
+    resolveDone()
+  }
+  const timer = setTimeout(finish, (delay + buffer.duration) * 1000 + 60)
+  return { analyser, done, stop: finish }
+}
+
+/** PCM → AudioBuffer (피크 정규화) */
+export function pcmToBuffer(pcm, sampleRate) {
+  const ac = getAudioContext()
+  let peak = 0
+  for (let i = 0; i < pcm.length; i++) peak = Math.max(peak, Math.abs(pcm[i]))
+  const g = peak > 1e-4 ? Math.min(0.9 / peak, 10) : 1
+  const buf = ac.createBuffer(1, Math.max(1, pcm.length), sampleRate)
+  const d = buf.getChannelData(0)
+  for (let i = 0; i < pcm.length; i++) d[i] = pcm[i] * g
+  return buf
+}

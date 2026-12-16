@@ -32,3 +32,20 @@ export function pickVideoMime() {
   ]
   return list.find((m) => MediaRecorder.isTypeSupported?.(m)) || ''
 }
+
+/** 도전장 링크: ?challenge=cow&score=87 */
+export function readChallenge() {
+  try {
+    const p = new URLSearchParams(location.search)
+    const id = p.get('challenge')
+    if (!id) return null
+    const score = Math.max(0, Math.min(100, parseInt(p.get('score'), 10) || 0))
+    return { cueId: id, score }
+  } catch {
+    return null
+  }
+}
+
+export function buildChallengeUrl(cueId, score) {
+  return `${location.origin}${location.pathname}?challenge=${encodeURIComponent(cueId)}&score=${score}`
+}

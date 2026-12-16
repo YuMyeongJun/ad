@@ -5,7 +5,7 @@ import { readLevel } from './audio'
 export const STAGE_W = 720
 export const STAGE_H = 1280
 export const FONT_STACK = '"Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif'
-const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
+export const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
 
 const CHAR_X = STAGE_W / 2
 const CHAR_BASE_Y = 1010
@@ -33,7 +33,94 @@ export function captionLayout(text, which) {
   return { fs, textW: Math.min(w, c.maxW), cy: c.cy }
 }
 
-function roundRect(ctx, x, y, w, h, r) {
+/* ------------------------------ 캐릭터 포즈 & 그리기 (다른 모드에서도 재사용) ------------------------------ */
+const deg = (d) => (d * Math.PI) / 180
+export const mouthFromLevel = (l) => (l < 0.06 ? 0 : l < 0.2 ? 1 : l < 0.4 ? 2 : l < 0.62 ? 3 : 4)
+const BASE_POSE = { x: 0, y: 0, rot: 0, sx: 1, sy: 1, armL: 0, armR: 0, head: 0, headY: 0, mouth: 0 }
+
+export function idlePose(t) {
+  return {
+    ...BASE_POSE,
+    y: Math.sin(t * 2.2) * 5,
+    rot: deg(Math.sin(t * 1.3) * 2),
+    sy: 1 + Math.sin(t * 2.2) * 0.015,
+    armL: deg(Math.sin(t * 1.6) * 9),
+    armR: deg(-Math.sin(t * 1.6 + 0.6) * 9),
+    head: deg(Math.sin(t * 1.1) * 3),
+  }
+}
+
+/** 소리(level 0~1)에 반응해 떨고 입을 벌리는 포즈 */
+export function talkPose(t, level) {
+  return {
+    x: (Math.random() - 0.5) * level * 28,
+    y: -level * 26 + Math.sin(t * 3) * 4,
+    rot: deg(Math.sin(t * 24) * level * 7),
+    sy: 1 + level * 0.1,
+    sx: 1 - level * 0.04,
+    armL: deg(level * 65 + Math.sin(t * 9) * level * 15),
+    armR: deg(-level * 65 - Math.sin(t * 9) * level * 15),
+    head: deg(Math.sin(t * 17) * level * 7),
+    headY: -level * 8,
+    mouth: mouthFromLevel(level),
+  }
+}
+
+/** 박자(beats)에 맞춰 춤추는 포즈 */
+export function dancePose(beats, level, speaking) {
+  const phi = beats % 1
+  const swing = Math.sin(beats * Math.PI)
+  const bounce = Math.abs(Math.sin(phi * Math.PI))
+  const hit = Math.pow(1 - phi, 4)
+  return {
+    x: Math.sin(beats * Math.PI * 0.5) * 30,
+    y: -bounce * 42,
+    rot: deg(swing * 8),
+    sy: 1 - hit * 0.09 + level * 0.05,
+    sx: 1 + hit * 0.07,
+    armL: deg(25 + swing * 50 + level * 20),
+    armR: deg(-25 + swing * 50 - level * 20),
+    head: deg(-swing * 9 + (Math.random() - 0.5) * level * 6),
+    headY: -level * 10,
+    mouth: speaking ? mouthFromLevel(level) : bounce > 0.6 ? 1 : 0,
+  }
+}
+
+/** 발 위치(cx, baseY)를 기준으로 캐릭터를 그린다 */
+export function drawCharacter(ctx, sp, char, pose, blink, cx, baseY, scale) {
+  const { x, y, rot, sx, sy, armL, armR, head, headY, mouth } = pose
+  ctx.fillStyle = 'rgba(0,0,0,.38)'
+  ctx.beginPath()
+  ctx.ellipse(cx + x, baseY + 6, 114 * scale * (1 + y / 160), 18 * scale * (1 + y / 200), 0, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.save()
+  ctx.translate(cx + x, baseY + y)
+  ctx.rotate(rot)
+  ctx.scale(scale * sx, scale * sy)
+  // 이 아래부터 SVG viewBox 좌표계(발 아래 = (200, 480) 이 원점)
+  const OX = -200
+  const OY = -480
+  const layer = (img, pivot, angle, dy = 0) => {
+    ctx.save()
+    if (pivot) {
+      const px = pivot[0] + OX
+      const py = pivot[1] + OY + dy
+      ctx.translate(px, py)
+      ctx.rotate(angle)
+      ctx.translate(-px, -py)
+    }
+    ctx.drawImage(img, OX, OY + dy, 400, 500)
+    ctx.restore()
+  }
+  layer(sp.body)
+  layer(sp.armL, char.pivots.armL, armL)
+  layer(sp.armR, char.pivots.armR, armR)
+  layer(sp.head[blink][mouth], char.pivots.neck, head, headY)
+  ctx.restore()
+}
+
+export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
   ctx.arcTo(x + w, y, x + w, y + h, r)
@@ -89,8 +176,6 @@ function drawCaptions(ctx, captions) {
 }
 
 /* ------------------------------ 렌더러 ------------------------------ */
-const deg = (d) => (d * Math.PI) / 180
-const mouthFromLevel = (l) => (l < 0.06 ? 0 : l < 0.2 ? 1 : l < 0.4 ? 2 : l < 0.62 ? 3 : 4)
 
 /**
  * @param {HTMLCanvasElement} canvas
@@ -296,90 +381,20 @@ export function createRenderer(canvas, sprites, live) {
     }
     ctx.globalAlpha = 1
 
-    /* ---------- 캐릭터 애니메이션 파라미터 ---------- */
-    let x = 0
-    let y = 0
-    let rot = 0
-    let sx = 1
-    let sy = 1
-    let armL = 0
-    let armR = 0
-    let head = 0
-    let headY = 0
-    let mouth = 0
-
+    /* ---------- 캐릭터 ---------- */
+    let pose
     if (playing) {
-      const swing = Math.sin(beats * Math.PI)
-      const bounce = Math.abs(Math.sin(phi * Math.PI))
-      const hit = Math.pow(1 - phi, 4)
-      y = -bounce * 42
-      rot = deg(swing * 8)
-      sy = 1 - hit * 0.09 + level * 0.05
-      sx = 1 + hit * 0.07
-      armL = deg(25 + swing * 50 + level * 20)
-      armR = deg(-25 + swing * 50 - level * 20)
-      head = deg(-swing * 9 + (Math.random() - 0.5) * level * 6)
-      headY = -level * 10
-      x = Math.sin(beats * Math.PI * 0.5) * 30
       const speaking = now >= play.voicePerf && now <= play.voiceEndPerf + 120
-      mouth = speaking ? mouthFromLevel(level) : bounce > 0.6 ? 1 : 0
-    } else if (recording) {
-      x = (Math.random() - 0.5) * level * 28
-      y = -level * 26 + Math.sin(t * 3) * 4
-      rot = deg(Math.sin(t * 24) * level * 7)
-      sy = 1 + level * 0.1
-      sx = 1 - level * 0.04
-      armL = deg(level * 65 + Math.sin(t * 9) * level * 15)
-      armR = deg(-level * 65 - Math.sin(t * 9) * level * 15)
-      head = deg(Math.sin(t * 17) * level * 7)
-      headY = -level * 8
-      mouth = mouthFromLevel(level)
-    } else {
-      y = Math.sin(t * 2.2) * 5
-      rot = deg(Math.sin(t * 1.3) * 2)
-      sy = 1 + Math.sin(t * 2.2) * 0.015
-      armL = deg(Math.sin(t * 1.6) * 9)
-      armR = deg(-Math.sin(t * 1.6 + 0.6) * 9)
-      head = deg(Math.sin(t * 1.1) * 3)
-    }
+      pose = dancePose(beats, level, speaking)
+    } else if (recording) pose = talkPose(t, level)
+    else pose = idlePose(t)
 
     // 눈 깜빡임
     if (now > nextBlink) {
       blinkUntil = now + 130
       nextBlink = now + 1800 + Math.random() * 3200
     }
-    const blink = now < blinkUntil ? 1 : 0
-
-    /* ---------- 그림자 + 캐릭터 ---------- */
-    ctx.fillStyle = 'rgba(0,0,0,.38)'
-    ctx.beginPath()
-    ctx.ellipse(CHAR_X + x, CHAR_BASE_Y + 6, 150 * (1 + y / 160), 24 * (1 + y / 200), 0, 0, Math.PI * 2)
-    ctx.fill()
-
-    ctx.save()
-    ctx.translate(CHAR_X + x, CHAR_BASE_Y + y)
-    ctx.rotate(rot)
-    ctx.scale(CHAR_SCALE * sx, CHAR_SCALE * sy)
-    // 이 아래부터 SVG viewBox 좌표계(발 아래 = (200, 480) 이 원점)
-    const OX = -200
-    const OY = -480
-    const layer = (img, pivot, angle, dy = 0) => {
-      ctx.save()
-      if (pivot) {
-        const px = pivot[0] + OX
-        const py = pivot[1] + OY + dy
-        ctx.translate(px, py)
-        ctx.rotate(angle)
-        ctx.translate(-px, -py)
-      }
-      ctx.drawImage(img, OX, OY + dy, 400, 500)
-      ctx.restore()
-    }
-    layer(sp.body)
-    layer(sp.armL, char.pivots.armL, armL)
-    layer(sp.armR, char.pivots.armR, armR)
-    layer(sp.head[blink][mouth], char.pivots.neck, head, headY)
-    ctx.restore()
+    drawCharacter(ctx, sp, char, pose, now < blinkUntil ? 1 : 0, CHAR_X, CHAR_BASE_Y, CHAR_SCALE)
 
     /* ---------- 오버레이 ---------- */
     if (playing) {

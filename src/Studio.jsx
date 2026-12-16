@@ -9,7 +9,7 @@ import VoiceOrb from './components/VoiceOrb'
 import AdBanner from './components/AdBanner'
 import ExportModal from './components/ExportModal'
 import Toast from './components/Toast'
-import ProButton from './components/ProButton'
+import StudioHeader from './components/StudioHeader'
 import { AnimatePresence, motion } from 'motion/react'
 import { FilmIcon, LinkIcon, PlayIcon, StopIcon, SPRING, SPRING_SOFT, TAP } from './components/icons'
 
@@ -18,7 +18,7 @@ import { FilmIcon, LinkIcon, PlayIcon, StopIcon, SPRING, SPRING_SOFT, TAP } from
  * @param {{charId?:string, top?:string, bottom?:string, voiceMode?:string, fromShare?:boolean}} initial 시작 설정
  * @param {() => void} onHome 랜딩 페이지로 돌아가기
  */
-export default function Studio({ initial, onHome, onPro }) {
+export default function Studio({ initial, onHome, onPro, onMode }) {
   const shared = initial
   const initialChar = shared?.charId || 'dino'
   const [charId, setCharId] = useState(initialChar)
@@ -271,18 +271,11 @@ export default function Studio({ initial, onHome, onPro }) {
   }
 
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-[460px] flex-col gap-3.5 px-5 pt-[max(.9rem,env(safe-area-inset-top))] pb-[max(.8rem,env(safe-area-inset-bottom))] select-none">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-[460px] flex-col gap-3 px-5 pt-[max(.9rem,env(safe-area-inset-top))] pb-[max(.8rem,env(safe-area-inset-bottom))] select-none">
       {/* 헤더 + 캐릭터 선택 */}
       <header className="shrink-0">
-        <div className="mb-3 flex items-center justify-between px-1">
-          <button onClick={onHome} aria-label="홈으로" className="flex items-center gap-2 text-[19px] font-extrabold tracking-tight">
-            <span className="flex h-7 w-7 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#8E6BFF] to-[#3B8CFF] shadow-[0_4px_16px_rgba(120,100,255,.6),inset_0_1px_0_rgba(255,255,255,.4)]">
-              <PlayIcon size={15} />
-            </span>
-            <span className="text-aurora">따라쟁이 릴스</span>
-          </button>
-          <ProButton onClick={onPro} />
-        </div>
+        <StudioHeader mode="voice" onMode={onMode} onHome={onHome} onPro={onPro} disabled={recording || busy} />
+        <div className="h-2.5" />
         <CharacterPicker value={charId} onChange={selectChar} disabled={recording || busy} />
       </header>
 

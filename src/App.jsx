@@ -1,14 +1,17 @@
 import { useCallback, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { readShared } from './engine/share'
+import { readShared, readChallenge } from './engine/share'
 import Landing from './Landing'
 import Studio from './Studio'
+import Challenge from './Challenge'
 import PricingModal from './components/PricingModal'
 import PrivacyModal from './components/PrivacyModal'
 import Toast from './components/Toast'
 
 // 친구가 보낸 공유 링크(#c=...)로 들어오면 랜딩을 건너뛰고 바로 스튜디오로
 const shared = readShared()
+// 도전장 링크(?challenge=cow&score=87)로 들어오면 챌린지 모드로 바로 진입
+const friend = readChallenge()
 
 const page = {
   initial: { opacity: 0, y: 40, scale: 0.96 },
@@ -18,7 +21,8 @@ const page = {
 }
 
 export default function App() {
-  const [view, setView] = useState(shared ? 'studio' : 'landing')
+  const [view, setView] = useState(shared || friend ? 'studio' : 'landing')
+  const [mode, setMode] = useState(friend ? 'challenge' : 'voice')
   const [initial, setInitial] = useState(shared ? { ...shared, fromShare: true } : null)
   const [pricing, setPricing] = useState(false)
   const [privacy, setPrivacy] = useState(false)
@@ -36,7 +40,7 @@ export default function App() {
     setView('studio')
   }
   const goHome = () => {
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search)
+    if (location.hash || location.search) history.replaceState(null, '', location.pathname)
     setView('landing')
   }
   // 결제 연동 지점: PG(토스페이먼츠·포트원 등) 결제창 호출로 교체하세요. 현재는 서버가 없어 결제를 받지 않습니다.
@@ -51,8 +55,12 @@ export default function App() {
             <Landing onStart={start} onPro={() => setPricing(true)} onPrivacy={() => setPrivacy(true)} />
           </motion.div>
         ) : (
-          <motion.div key="studio" {...page}>
-            <Studio initial={initial} onHome={goHome} onPro={() => setPricing(true)} />
+          <motion.div key={`studio-${mode}`} {...page}>
+            {mode === 'voice' ? (
+              <Studio initial={initial} onHome={goHome} onPro={() => setPricing(true)} onMode={setMode} />
+            ) : (
+              <Challenge friend={friend} onHome={goHome} onPro={() => setPricing(true)} onMode={setMode} />
+            )}
           </motion.div>
         )}
       </AnimatePresence>

@@ -274,7 +274,17 @@ async function rasterize(markup, scale) {
   return c
 }
 
-export async function buildSprites(scale = 1.6) {
+let spriteCache = null
+/** 모든 캐릭터 스프라이트 (한 번만 만들어 재사용) */
+export function buildSprites(scale = 1.6) {
+  if (!spriteCache) spriteCache = buildSpritesOnce(scale).catch((e) => {
+    spriteCache = null
+    throw e
+  })
+  return spriteCache
+}
+
+async function buildSpritesOnce(scale) {
   const out = {}
   await Promise.all(
     CHARACTERS.map(async (char) => {
