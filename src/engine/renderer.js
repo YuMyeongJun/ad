@@ -4,7 +4,7 @@ import { readLevel } from './audio'
 
 export const STAGE_W = 720
 export const STAGE_H = 1280
-export const FONT_STACK = '"Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif'
+export const FONT_STACK = '"Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif'
 const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
 
 const CHAR_X = STAGE_W / 2
@@ -14,8 +14,8 @@ const CHAR_SCALE = 1.32
 /* ------------------------------ 자막 레이아웃 ------------------------------ */
 // DOM 입력창과 캔버스 자막이 같은 크기·위치를 쓰도록 캔버스 좌표계로 계산한다.
 export const CAPTION = {
-  top: { cy: 172, base: 46, min: 26, maxW: 600, padX: 28, color: '#fff' },
-  bottom: { cy: 1094, base: 56, min: 30, maxW: 640, color: '#FFE14D' },
+  top: { cy: 172, base: 42, min: 26, maxW: 560, padX: 40, weight: 800 },
+  bottom: { cy: 1108, base: 54, min: 30, maxW: 640, weight: 900 },
 }
 let measureCtx = null
 export function captionLayout(text, which) {
@@ -25,7 +25,7 @@ export function captionLayout(text, which) {
   const t = text || ' '
   let w
   for (;;) {
-    measureCtx.font = `900 ${fs}px ${FONT_STACK}`
+    measureCtx.font = `${c.weight} ${fs}px ${FONT_STACK}`
     w = measureCtx.measureText(t).width
     if (w <= c.maxW || fs <= c.min) break
     fs -= 2
@@ -49,11 +49,26 @@ function drawCaptions(ctx, captions) {
   if (captions.top?.trim()) {
     const { fs, textW, cy } = captionLayout(captions.top, 'top')
     const bw = textW + CAPTION.top.padX * 2
-    const bh = fs * 1.75
-    ctx.fillStyle = 'rgba(15,15,22,.88)'
-    roundRect(ctx, CHAR_X - bw / 2, cy - bh / 2, bw, bh, 18)
+    const bh = fs * 1.9
+    const x0 = CHAR_X - bw / 2
+    const y0 = cy - bh / 2
+    // 글래스 필: 반투명 채움 + 얇게 빛나는 테두리
+    const g = ctx.createLinearGradient(x0, y0, x0 + bw, y0 + bh)
+    g.addColorStop(0, 'rgba(255,255,255,.2)')
+    g.addColorStop(1, 'rgba(255,255,255,.07)')
+    ctx.fillStyle = 'rgba(13,14,18,.42)'
+    roundRect(ctx, x0, y0, bw, bh, bh / 2)
     ctx.fill()
-    ctx.font = `900 ${fs}px ${FONT_STACK}`
+    ctx.fillStyle = g
+    ctx.fill()
+    const sg = ctx.createLinearGradient(x0, y0, x0 + bw, y0 + bh)
+    sg.addColorStop(0, 'rgba(200,185,255,.95)')
+    sg.addColorStop(0.5, 'rgba(255,255,255,.18)')
+    sg.addColorStop(1, 'rgba(140,190,255,.7)')
+    ctx.strokeStyle = sg
+    ctx.lineWidth = 2
+    ctx.stroke()
+    ctx.font = `800 ${fs}px ${FONT_STACK}`
     ctx.fillStyle = '#fff'
     ctx.fillText(captions.top, CHAR_X, cy + 2, CAPTION.top.maxW)
   }
@@ -61,14 +76,14 @@ function drawCaptions(ctx, captions) {
     const { fs, cy } = captionLayout(captions.bottom, 'bottom')
     ctx.font = `900 ${fs}px ${FONT_STACK}`
     ctx.lineJoin = 'round'
-    ctx.lineWidth = fs * 0.24
-    ctx.strokeStyle = '#000'
-    ctx.shadowColor = 'rgba(0,0,0,.45)'
-    ctx.shadowBlur = 10
-    ctx.shadowOffsetY = 5
+    ctx.lineWidth = fs * 0.2
+    ctx.strokeStyle = '#0d0e12'
+    ctx.shadowColor = 'rgba(150,120,255,.95)'
+    ctx.shadowBlur = 26
     ctx.strokeText(captions.bottom, CHAR_X, cy, CAPTION.bottom.maxW)
     ctx.shadowColor = 'transparent'
-    ctx.fillStyle = CAPTION.bottom.color
+    ctx.shadowBlur = 0
+    ctx.fillStyle = '#fff'
     ctx.fillText(captions.bottom, CHAR_X, cy, CAPTION.bottom.maxW)
   }
 }
@@ -100,6 +115,7 @@ export function createRenderer(canvas, sprites, live) {
   let lastBeat = -1
   let ambientTimer = 0
   let level = 0
+  let lastChar = live.charId
 
   const spawn = (char, x, y, burst) => {
     const a = burst ? Math.random() * Math.PI * 2 : 0
@@ -126,6 +142,10 @@ export function createRenderer(canvas, sprites, live) {
     last = now
     const t = now / 1000
     const char = CHARACTER_MAP[live.charId]
+    if (live.charId !== lastChar) {
+      lastChar = live.charId
+      particles.length = 0 // 캐릭터가 바뀌면 이전 캐릭터의 파티클 제거
+    }
     const sp = sprites[live.charId]
     const bg = char.bg
 
@@ -147,24 +167,43 @@ export function createRenderer(canvas, sprites, live) {
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, STAGE_W, STAGE_H)
 
-    if (live.charId === 'alien') {
-      for (const s of stars) {
-        ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.5 + s.p))
-        ctx.fillStyle = '#fff'
-        ctx.beginPath()
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      ctx.globalAlpha = 1
-    }
+    // 캐릭터 뒤 네온 글로우 (오로라)
+    const pulseK = playing ? Math.pow(1 - phi, 2) * 0.12 : recording ? level * 0.2 : 0
+    const glow = ctx.createRadialGradient(CHAR_X, 720, 40, CHAR_X, 720, 640)
+    glow.addColorStop(0, `rgba(${bg.glow},${0.62 + pulseK})`)
+    glow.addColorStop(0.45, `rgba(${bg.glow},${0.2 + pulseK * 0.5})`)
+    glow.addColorStop(1, `rgba(${bg.glow},0)`)
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H)
+    const ax = 150 + Math.sin(t * 0.4) * 90
+    const glowB = ctx.createRadialGradient(ax, 230, 0, ax, 230, 520)
+    glowB.addColorStop(0, `rgba(${bg.glow2},.34)`)
+    glowB.addColorStop(1, `rgba(${bg.glow2},0)`)
+    ctx.fillStyle = glowB
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H)
+    const bx = 600 + Math.cos(t * 0.33) * 80
+    const glowC = ctx.createRadialGradient(bx, 1150, 0, bx, 1150, 460)
+    glowC.addColorStop(0, `rgba(${bg.glow2},.22)`)
+    glowC.addColorStop(1, `rgba(${bg.glow2},0)`)
+    ctx.fillStyle = glowC
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H)
 
-    // 회전하는 집중선(선버스트)
-    const rayRot = t * 0.12 + (playing ? beats * 0.12 : 0)
-    const RAYS = 16
+    for (const s of stars) {
+      ctx.globalAlpha = 0.15 + 0.5 * Math.abs(Math.sin(t * 1.5 + s.p))
+      ctx.fillStyle = '#fff'
+      ctx.beginPath()
+      ctx.arc(s.x, s.y, s.r * 0.8, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+
+    // 은은하게 회전하는 집중선
+    const rayRot = t * 0.1 + (playing ? beats * 0.12 : 0)
+    const RAYS = 14
     ctx.save()
-    ctx.translate(CHAR_X, 640)
+    ctx.translate(CHAR_X, 720)
     ctx.rotate(rayRot)
-    ctx.fillStyle = bg.ray
+    ctx.fillStyle = `rgba(255,255,255,${playing ? 0.045 : 0.028})`
     for (let i = 0; i < RAYS; i++) {
       const a0 = (i / RAYS) * Math.PI * 2
       ctx.beginPath()
@@ -178,7 +217,7 @@ export function createRenderer(canvas, sprites, live) {
     // 비트 링 / 녹음 링
     if (playing) {
       const pulse = 1 - phi
-      ctx.strokeStyle = `rgba(255,255,255,${0.45 * pulse})`
+      ctx.strokeStyle = `rgba(${bg.glow},${0.6 * pulse})`
       ctx.lineWidth = 10 * pulse + 2
       ctx.beginPath()
       ctx.arc(CHAR_X, 700, 200 + phi * 260, 0, Math.PI * 2)
@@ -186,7 +225,7 @@ export function createRenderer(canvas, sprites, live) {
     } else if (recording) {
       for (let i = 0; i < 3; i++) {
         const k = (t * 0.9 + i / 3) % 1
-        ctx.strokeStyle = `rgba(255,70,100,${(1 - k) * (0.25 + level * 0.6)})`
+        ctx.strokeStyle = `rgba(255,90,140,${(1 - k) * (0.22 + level * 0.6)})`
         ctx.lineWidth = 6 + level * 14
         ctx.beginPath()
         ctx.arc(CHAR_X, 700, 180 + k * 260 + level * 60, 0, Math.PI * 2)
@@ -194,15 +233,29 @@ export function createRenderer(canvas, sprites, live) {
       }
     }
 
-    // 무대 바닥
-    ctx.fillStyle = bg.floor
+    // 무대 바닥 (빛나는 유리 디스크)
+    const fg = ctx.createRadialGradient(CHAR_X, 1040, 20, CHAR_X, 1040, 400)
+    fg.addColorStop(0, `rgba(${bg.floor},.5)`)
+    fg.addColorStop(0.6, `rgba(${bg.floor},.14)`)
+    fg.addColorStop(1, `rgba(${bg.floor},0)`)
+    ctx.save()
+    ctx.translate(CHAR_X, 1040)
+    ctx.scale(1, 0.24)
+    ctx.translate(-CHAR_X, -1040)
+    ctx.fillStyle = fg
     ctx.beginPath()
-    ctx.ellipse(CHAR_X, 1060, 420, 96, 0, 0, Math.PI * 2)
+    ctx.arc(CHAR_X, 1040, 400, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = 'rgba(255,255,255,.18)'
+    ctx.lineWidth = 3
+    ctx.strokeStyle = `rgba(255,255,255,.28)`
     ctx.beginPath()
-    ctx.ellipse(CHAR_X, 1046, 330, 58, 0, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.arc(CHAR_X, 1040, 300, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.strokeStyle = `rgba(${bg.floor},.5)`
+    ctx.beginPath()
+    ctx.arc(CHAR_X, 1040, 372, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.restore()
 
     /* ---------- 파티클 ---------- */
     ambientTimer -= dt
@@ -298,7 +351,7 @@ export function createRenderer(canvas, sprites, live) {
     const blink = now < blinkUntil ? 1 : 0
 
     /* ---------- 그림자 + 캐릭터 ---------- */
-    ctx.fillStyle = 'rgba(0,0,0,.2)'
+    ctx.fillStyle = 'rgba(0,0,0,.38)'
     ctx.beginPath()
     ctx.ellipse(CHAR_X + x, CHAR_BASE_Y + 6, 150 * (1 + y / 160), 24 * (1 + y / 200), 0, 0, Math.PI * 2)
     ctx.fill()
@@ -345,9 +398,13 @@ export function createRenderer(canvas, sprites, live) {
 
     if (live.drawCaptions) {
       drawCaptions(ctx, live.captions)
-      ctx.font = `800 26px ${FONT_STACK}`
+    }
+    if (live.drawCaptions && live.watermark !== false) {
       ctx.textAlign = 'right'
-      ctx.fillStyle = 'rgba(255,255,255,.85)'
+      ctx.textBaseline = 'middle'
+      ctx.font = `700 24px ${FONT_STACK}`
+      ctx.textAlign = 'right'
+      ctx.fillStyle = 'rgba(255,255,255,.7)'
       ctx.shadowColor = 'rgba(0,0,0,.5)'
       ctx.shadowBlur = 6
       ctx.fillText('🎬 따라쟁이 릴스', STAGE_W - 28, STAGE_H - 40)

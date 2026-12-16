@@ -1,38 +1,89 @@
 @import "tailwindcss";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 @theme {
-  --font-display: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-display: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --color-ink: #0d0e12;
 }
 
-html, body, #root {
-  height: 100%;
-}
+html, body, #root { height: 100%; }
 
 body {
   margin: 0;
-  background: #0b0b12;
+  background: #0d0e12;
   color: #fff;
   font-family: var(--font-display);
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
+  overflow: hidden;
 }
 
-/* 자막 외곽선(쇼츠 스타일) */
+/* ---------- 오로라 배경 ---------- */
+.aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: #0d0e12; }
+.aurora i {
+  position: absolute; border-radius: 9999px; filter: blur(70px); opacity: .55;
+  will-change: transform; mix-blend-mode: screen;
+}
+.aurora i:nth-child(1) { width: 70vmax; height: 70vmax; left: -30vmax; top: -30vmax;
+  background: radial-gradient(circle, #7c5cff 0%, transparent 65%); animation: drift-a 16s ease-in-out infinite alternate; }
+.aurora i:nth-child(2) { width: 60vmax; height: 60vmax; right: -28vmax; top: 18%;
+  background: radial-gradient(circle, #2f7bff 0%, transparent 65%); animation: drift-b 20s ease-in-out infinite alternate; }
+.aurora i:nth-child(3) { width: 55vmax; height: 55vmax; left: 5%; bottom: -34vmax; opacity: .4;
+  background: radial-gradient(circle, #c04dff 0%, transparent 65%); animation: drift-c 24s ease-in-out infinite alternate; }
+.aurora::after { /* 미세한 노이즈 대신 비네트로 깊이감 */
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(120% 80% at 50% 40%, transparent 40%, rgba(13,14,18,.85) 100%);
+}
+@keyframes drift-a { to { transform: translate(14vmax, 10vmax) scale(1.15); } }
+@keyframes drift-b { to { transform: translate(-12vmax, 12vmax) scale(.9); } }
+@keyframes drift-c { to { transform: translate(10vmax, -10vmax) scale(1.2); } }
+
+/* ---------- 글래스모피즘 ---------- */
+.glass {
+  background: linear-gradient(160deg, rgba(255,255,255,.11), rgba(255,255,255,.04));
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.35);
+}
+.glass-strong {
+  background: linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,.08));
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255,255,255,.32);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 0 1px rgba(140,120,255,.25), 0 8px 28px rgba(110,90,255,.35);
+}
+.glass-dark {
+  background: rgba(13,14,18,.5);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16);
+}
+/* 얇게 빛나는 그라데이션 테두리 */
+@layer components { .glow-border { position: relative; } } /* 유틸리티(absolute 등)가 우선하도록 레이어에 둔다 */
+.glow-border::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(140deg, rgba(190,170,255,.9), rgba(90,170,255,.25) 40%, rgba(255,255,255,.05) 60%, rgba(200,120,255,.6));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+
+.text-aurora {
+  background: linear-gradient(100deg, #c9b8ff, #7fb6ff 55%, #e39bff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* 하단 자막: 네온 글로우 + 외곽선 */
 .caption-outline {
   text-shadow:
-    -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000,
-    0 -3px 0 #000, 0 3px 0 #000, -3px 0 0 #000, 3px 0 0 #000,
-    0 5px 8px rgba(0,0,0,.45);
+    -2px -2px 0 #0d0e12, 2px -2px 0 #0d0e12, -2px 2px 0 #0d0e12, 2px 2px 0 #0d0e12,
+    0 -2px 0 #0d0e12, 0 2px 0 #0d0e12, -2px 0 0 #0d0e12, 2px 0 0 #0d0e12,
+    0 0 18px rgba(150,120,255,.9), 0 4px 10px rgba(0,0,0,.5);
 }
 
-@keyframes rec-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 92, .55); }
-  50% { box-shadow: 0 0 0 14px rgba(255, 59, 92, 0); }
+@media (prefers-reduced-motion: reduce) {
+  .aurora i { animation: none; }
 }
-.rec-pulse { animation: rec-pulse 1.2s ease-out infinite; }
-
-@keyframes pop-in {
-  from { transform: translateY(8px) scale(.96); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
-}
-.pop-in { animation: pop-in .22s ease-out both; }

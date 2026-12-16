@@ -7,10 +7,11 @@ export default function AdBanner() {
   return (
     <aside
       aria-label="광고"
-      className="mx-auto flex h-[50px] w-full max-w-[320px] items-center justify-center rounded-lg border border-dashed border-white/20 bg-white/[0.04] text-[11px] font-semibold tracking-wide text-white/35"
       data-ad-slot="bottom-banner"
+      className="mx-auto flex h-[50px] w-full max-w-[320px] items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 bg-white/[0.03] text-[11px] font-semibold tracking-wide text-white/30 backdrop-blur-md"
     >
-      AD · 광고 배너 영역 (320×50)
+      <span className="rounded-md border border-white/20 px-1.5 py-px text-[9px] font-bold">AD</span>
+      광고 배너 영역 · 320×50
     </aside>
   )
 }

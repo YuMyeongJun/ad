@@ -77,7 +77,7 @@ const DINO = (() => {
     full: '귀여운 아기공룡',
     layers: { body: bodyLayer, armL, armR, head },
     pivots: { armL: [128, 335], armR: [272, 335], neck: [200, 292] },
-    bg: { top: '#9FE7FF', bottom: '#FFF4C9', ray: 'rgba(255,255,255,.35)', floor: '#8EDB6A', accent: '#FF9F43' },
+    bg: { top: '#0B1A24', bottom: '#12102A', glow: '70,230,190', glow2: '80,160,255', floor: '90,240,200' },
     particles: ['🍼', '⭐', '🌈', '🍭', '💖'],
     captions: { top: '우리 애기 옹알이 대폭발 🍼', bottom: '엄마 이거 들어봐요!!' },
   }
@@ -160,7 +160,7 @@ const CAT = (() => {
     full: '킹받는 직장인 고양이',
     layers: { body: bodyLayer, armL, armR, head },
     pivots: { armL: [140, 318], armR: [260, 318], neck: [200, 298] },
-    bg: { top: '#FFB199', bottom: '#FFE7A8', ray: 'rgba(255,255,255,.3)', floor: '#6C5B7B', accent: '#E84855' },
+    bg: { top: '#1C1030', bottom: '#0F1024', glow: '255,110,170', glow2: '255,170,90', floor: '255,130,190' },
     particles: ['☕', '💼', '📎', '💸', '⏰'],
     captions: { top: '오늘도 칼퇴 기원합니다 🙏', bottom: '부장님 저 먼저 들어가보겠습니다' },
   }
@@ -225,7 +225,7 @@ const ALIEN = (() => {
     full: '병맛 외계인',
     layers: { body: bodyLayer, armL, armR, head },
     pivots: { armL: [166, 344], armR: [234, 344], neck: [200, 316] },
-    bg: { top: '#2B1B5A', bottom: '#5B2E91', ray: 'rgba(170,255,140,.18)', floor: '#1D1340', accent: '#A6F27C' },
+    bg: { top: '#150F38', bottom: '#0B1030', glow: '140,110,255', glow2: '70,200,255', floor: '150,130,255' },
     particles: ['🛸', '⭐', '🪐', '👾', '✨'],
     captions: { top: '지구 정복 브리핑 👽', bottom: '지구인... 생각보다 귀엽잖아?' },
   }
@@ -248,6 +248,12 @@ export function thumbnailUrl(char) {
   const inner = `<g transform="translate(0 -10)">${char.layers.head(0, 0)}</g>`
   const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 20 280 310">${inner}</svg>`
   return svgDataUrl(markup)
+}
+
+/** 랜딩 페이지용 전신 일러스트 (모든 레이어를 합친 정적 SVG) */
+export function fullBodyUrl(char, level = 0) {
+  const L = char.layers
+  return svgDataUrl(svg(`${L.body}${L.armL}${L.armR}${L.head(0, level)}`))
 }
 
 const loadImage = (src) =>
