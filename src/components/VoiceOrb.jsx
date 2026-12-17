@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { MAX_RECORD_SEC } from '../engine/audio'
 import { MicIcon, StopIcon, SPRING, SPRING_SOFT } from './icons'
 
-const SIZE = 92
+const SIZE = 92 // 캔버스 좌표 크기. 화면 크기는 아래 클래스(h/w)로 정하고, 짧은 화면에서는 축소해 보여준다
 const R = 47
 const C = 2 * Math.PI * R
 
@@ -138,7 +138,7 @@ export default function VoiceOrb({ live, recording, elapsed, disabled, onClick, 
   const prog = Math.min(1, elapsed / max)
 
   return (
-    <div className="flex shrink-0 flex-col items-center gap-1.5">
+    <div className="flex shrink-0 flex-col items-center gap-1.5 short:gap-1">
       <motion.button
         onClick={onClick}
         disabled={disabled}
@@ -146,7 +146,7 @@ export default function VoiceOrb({ live, recording, elapsed, disabled, onClick, 
         whileTap={{ scale: 0.88 }}
         animate={{ scale: recording ? 1.06 : 1 }}
         transition={SPRING}
-        className="relative flex h-[108px] w-[108px] items-center justify-center rounded-full disabled:opacity-40"
+        className="relative flex h-[108px] w-[108px] items-center short:h-[86px] short:w-[86px] justify-center rounded-full disabled:opacity-40"
       >
         {/* 10초 진행 링 */}
         <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
@@ -165,7 +165,7 @@ export default function VoiceOrb({ live, recording, elapsed, disabled, onClick, 
             />
           )}
         </svg>
-        <span ref={glowRef} className="relative block overflow-hidden rounded-full" style={{ width: SIZE, height: SIZE }}>
+        <span ref={glowRef} className="relative block h-[92px] w-[92px] overflow-hidden rounded-full short:h-[73px] short:w-[73px]">
           <canvas ref={canvasRef} className="block h-full w-full" />
         </span>
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-white drop-shadow-[0_2px_6px_rgba(0,0,0,.6)]">

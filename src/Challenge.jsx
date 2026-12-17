@@ -22,8 +22,8 @@ const REEL_SEC = 15
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const CAM_MODES = [
-  { id: 'avatar', label: '🧸 캐릭터 아바타' },
-  { id: 'selfie', label: '🤳 내 얼굴 셀카' },
+  { id: 'avatar', emoji: '🧸', prefix: '캐릭터 ', name: '아바타' },
+  { id: 'selfie', emoji: '🤳', prefix: '내 얼굴 ', name: '셀카' },
 ]
 
 /** 짧은 효과음 (카운트다운 삑 / 결과 팡파레) */
@@ -440,7 +440,7 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
   const winner = r1 && r2 ? (r1.score === r2.score ? '무승부' : r1.score > r2.score ? '1P 승리' : '2P 승리') : null
 
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-[460px] flex-col gap-3 px-5 pt-[max(.9rem,env(safe-area-inset-top))] pb-[max(.8rem,env(safe-area-inset-bottom))] select-none">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-[460px] flex-col gap-3 px-5 pt-[max(.9rem,env(safe-area-inset-top))] pb-[max(.8rem,env(safe-area-inset-bottom))] select-none short:gap-2">
       {/* 도발 배너 */}
       <AnimatePresence>
         {banner && friendCue && (
@@ -452,10 +452,10 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
             role="status"
             className="shrink-0 overflow-hidden"
           >
-            <div className="glow-border flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#FF4D8D]/35 to-[#7C5CFF]/35 px-3.5 py-2.5 text-[12.5px] leading-snug font-bold backdrop-blur-xl">
+            <div className="glow-border flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#FF4D8D]/35 to-[#7C5CFF]/35 px-3.5 py-2.5 text-[12.5px] leading-snug short:py-1.5 short:text-[12px] font-bold backdrop-blur-xl">
               <span className="text-lg">🔥</span>
               <span className="flex-1">
-                친구가 {friendCue.emoji} {friendCue.name} <b className="text-[#FFD84D]">{friend.score}점</b>을 기록했습니다! 이 기록을 깨보세요!
+                친구가 {friendCue.emoji} {friendCue.name} <b className="text-[#FFD84D]">{friend.score}점</b>을 기록했습니다!<span className="short:hidden"> 이 기록을 깨보세요!</span>
               </span>
               <button onClick={() => setBanner(false)} aria-label="배너 닫기" className="text-white/60"><CloseIcon size={16} /></button>
             </div>
@@ -466,7 +466,7 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
       <header className="shrink-0">
         <StudioHeader mode="challenge" onMode={onMode} onHome={onHome} onPro={onPro} disabled={busy} />
         {/* 제시음 선택 */}
-        <div className="glass mt-2 flex gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="제시음 선택">
+        <div className="glass mt-2 flex gap-0.5 overflow-x-auto short:mt-1.5 rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="제시음 선택">
           {CUES.map((c) => {
             const active = c.id === cueId
             return (
@@ -479,7 +479,7 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
                 onClick={() => selectCue(c.id)}
                 whileTap={TAP}
                 transition={SPRING}
-                className="relative flex min-w-[52px] flex-1 items-center justify-center gap-1 rounded-2xl px-1 py-2 disabled:opacity-50"
+                className="relative flex min-w-[52px] flex-1 items-center justify-center gap-1 rounded-2xl px-1 py-2 short:py-1.5 disabled:opacity-50"
               >
                 {active && <motion.span layoutId="cue-active" transition={SPRING_SOFT} className="glass-strong glow-border absolute inset-0 rounded-full" />}
                 <motion.span className="relative text-[17px] leading-none" animate={{ scale: active ? 1.15 : 0.9, rotate: active ? [0, -12, 10, 0] : 0 }} transition={{ ...SPRING_SOFT, rotate: { duration: 0.45 } }}>
@@ -494,7 +494,7 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
 
       {/* 무대 */}
       <main className="flex min-h-0 flex-1 items-center justify-center" style={{ containerType: 'size' }}>
-        <div className="glow-border relative aspect-[9/16] w-[min(100cqw,calc(100cqh*9/16))] overflow-hidden rounded-[30px] bg-[#0d0e12] shadow-[0_20px_60px_rgba(0,0,0,.55),0_0_60px_rgba(110,90,255,.18)]">
+        <div className="glow-border @container relative aspect-[9/16] w-[min(100cqw,calc(100cqh*9/16))] overflow-hidden rounded-[30px] bg-[#0d0e12] shadow-[0_20px_60px_rgba(0,0,0,.55),0_0_60px_rgba(110,90,255,.18)]">
           <canvas ref={canvasRef} width={STAGE_W} height={STAGE_H} className="absolute inset-0 h-full w-full" />
           {!assets && <div className="absolute inset-0 flex items-center justify-center text-sm font-medium text-white/50">불러오는 중…</div>}
           <p className="sr-only" aria-live="polite" data-testid="judge">
@@ -504,25 +504,25 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
           <AnimatePresence>
             {/* 카메라 모드 & 필터 */}
             {showSetup && (
-              <motion.div key="setup" {...pop} className={`absolute inset-x-0 flex flex-col items-center gap-1.5 ${duet ? 'top-[53%]' : 'top-[12.5%]'}`}>
+              <motion.div key="setup" {...pop} className={`absolute inset-x-0 flex flex-col items-center gap-1.5 tiny:gap-1 ${duet ? 'top-[53%]' : 'top-[12.5%]'}`}>
                 <div className="glass-dark flex gap-0.5 rounded-full p-1" role="radiogroup" aria-label="화면 모드">
                   {CAM_MODES.map((m) => (
-                    <motion.button key={m.id} role="radio" aria-checked={camMode === m.id} onClick={() => setCamMode(m.id)} whileTap={TAP} transition={SPRING} className="relative rounded-full px-2.5 py-1 text-[11px] font-bold">
+                    <motion.button key={m.id} role="radio" aria-checked={camMode === m.id} onClick={() => setCamMode(m.id)} whileTap={TAP} transition={SPRING} className="relative rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap">
                       {camMode === m.id && <motion.span layoutId="cam-active" transition={SPRING_SOFT} className="glass-strong absolute inset-0 rounded-full" />}
-                      <span className={`relative ${camMode === m.id ? 'text-white' : 'text-white/55'}`}>{m.label}</span>
+                      <span className={`relative ${camMode === m.id ? 'text-white' : 'text-white/55'}`}>{m.emoji} <span className="tiny:hidden">{m.prefix}</span>{m.name}</span>
                     </motion.button>
                   ))}
                 </div>
                 {camMode === 'selfie' && (
-                  <motion.div {...pop} className="glass-dark flex gap-0.5 rounded-full p-1" aria-label="코믹 필터">
+                  <motion.div {...pop} className="glass-dark flex gap-0.5 rounded-full p-1 tiny:rounded-[18px] tiny:p-0.5" aria-label="코믹 필터">
                     {[
-                      { id: 'bulge', label: '👀 왕방울' },
-                      { id: 'sticker', label: `${cue.emoji} 스티커` },
-                      { id: 'shake', label: '🔥 킹받음' },
+                      { id: 'bulge', emoji: '👀', name: '왕방울' },
+                      { id: 'sticker', emoji: cue.emoji, name: '스티커' },
+                      { id: 'shake', emoji: '🔥', name: '킹받음' },
                     ].map((f) => (
-                      <motion.button key={f.id} aria-pressed={filter === f.id} onClick={() => setFilter(filter === f.id ? null : f.id)} whileTap={TAP} transition={SPRING} className="relative rounded-full px-2.5 py-1 text-[11px] font-bold">
-                        {filter === f.id && <motion.span layoutId="filter-active" transition={SPRING_SOFT} className="glass-strong absolute inset-0 rounded-full" />}
-                        <span className={`relative ${filter === f.id ? 'text-white' : 'text-white/55'}`}>{f.label}</span>
+                      <motion.button key={f.id} aria-pressed={filter === f.id} onClick={() => setFilter(filter === f.id ? null : f.id)} whileTap={TAP} transition={SPRING} className="relative rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap tiny:rounded-2xl tiny:px-2 tiny:text-[10px] tiny:leading-[1.3]">
+                        {filter === f.id && <motion.span layoutId="filter-active" transition={SPRING_SOFT} className="glass-strong absolute inset-0 rounded-[inherit]" />}
+                        <span className={`relative ${filter === f.id ? 'text-white' : 'text-white/55'}`}>{f.emoji} <span className="tiny:block">{f.name}</span></span>
                       </motion.button>
                     ))}
                   </motion.div>
@@ -531,8 +531,8 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
             )}
 
             {!busy && assets && !r1 && !duet && (
-              <motion.div key="hint" {...pop} className="pointer-events-none absolute inset-x-4 bottom-[13%] flex justify-center">
-                <span className="glass-dark rounded-2xl px-3 py-1.5 text-center text-[10.5px] leading-snug font-semibold whitespace-nowrap text-white/85">
+              <motion.div key="hint" {...pop} className="pointer-events-none absolute inset-x-4 bottom-[13%] flex justify-center tiny:inset-x-1 tiny:bottom-2">
+                <span className="glass-dark rounded-2xl px-3 py-1.5 text-center text-[10.5px] leading-snug font-semibold whitespace-nowrap tiny:px-2 tiny:py-1 tiny:text-[9.5px] text-white/85">
                   ① 제시음 듣기 → ② 5초 따라하기<br />
                   <span className="text-white/50">AI 심사위원이 싱크로율 채점</span>
                 </span>
@@ -553,29 +553,30 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
 
             {/* 결과 액션 */}
             {!busy && r1 && !duet && (
-              <motion.div key="res" {...pop} transition={{ ...SPRING_SOFT, delay: 1.6 }} className="absolute inset-x-3 bottom-3 grid gap-2">
-                <motion.button onClick={enterDuet} whileTap={{ scale: 0.96 }} transition={SPRING} className="flex h-12 items-center justify-center rounded-[18px] bg-gradient-to-r from-[#FF4D8D] to-[#7C5CFF] text-[13.5px] font-extrabold shadow-[0_8px_24px_rgba(255,77,141,.4),inset_0_1px_0_rgba(255,255,255,.35)]">
-                  👯 친구랑 2분할 듀엣 찍기
+              <motion.div key="res" {...pop} transition={{ ...SPRING_SOFT, delay: 1.6 }} className="absolute inset-x-3 bottom-3 grid gap-2 tiny:inset-x-2 tiny:bottom-2 tiny:gap-1.5">
+                <motion.button onClick={enterDuet} whileTap={{ scale: 0.96 }} transition={SPRING} className="flex h-12 items-center justify-center rounded-[18px] whitespace-nowrap tiny:h-9 tiny:rounded-2xl bg-gradient-to-r from-[#FF4D8D] to-[#7C5CFF] text-[13.5px] tiny:text-[12px] font-extrabold shadow-[0_8px_24px_rgba(255,77,141,.4),inset_0_1px_0_rgba(255,255,255,.35)]">
+                  👯 <span className="tiny:hidden">친구랑&nbsp;</span>2분할 듀엣 찍기
                 </motion.button>
-                <motion.button onClick={() => exportReel()} whileTap={{ scale: 0.96 }} transition={SPRING} className="glass-dark flex h-11 items-center justify-center gap-1.5 rounded-[18px] text-[13px] font-extrabold">
+                <motion.button onClick={() => exportReel()} whileTap={{ scale: 0.96 }} transition={SPRING} className="glass-dark flex h-11 items-center justify-center gap-1.5 rounded-[18px] text-[13px] font-extrabold whitespace-nowrap tiny:h-8 tiny:rounded-2xl tiny:text-[12px]">
                   <FilmIcon size={18} /> {REEL_SEC}초 릴스로 저장
                 </motion.button>
               </motion.div>
             )}
             {!busy && duet === 'ready' && (
-              <motion.div key="dr" {...pop} className="absolute inset-x-3 bottom-3 flex items-center gap-2">
-                <span className="glass-dark flex-1 rounded-2xl px-3 py-2 text-[11px] leading-snug font-semibold text-white/85">
-                  아래 버튼을 누르면 위쪽 1P 영상이 재생돼요.<br />웃음 참고 동시에 따라하기! 🤣
+              <motion.div key="dr" {...pop} className="absolute inset-x-3 bottom-3 flex items-center gap-2 tiny:inset-x-2 tiny:bottom-2 tiny:gap-1">
+                <span className="glass-dark flex-1 rounded-2xl px-3 py-2 text-[11px] leading-snug font-semibold text-white/85 tiny:px-2 tiny:py-1.5 tiny:text-[9.5px]">
+                  <span className="tiny:hidden">아래 버튼을 누르면 위쪽 1P 영상이 재생돼요.<br />웃음 참고 동시에 따라하기! 🤣</span>
+                  <span className="hidden whitespace-nowrap tiny:inline">1P 영상이 재생되면<br />동시에 따라하기! 🤣</span>
                 </span>
-                <motion.button onClick={exitDuet} whileTap={TAP} transition={SPRING} className="glass-dark rounded-2xl px-3 py-2.5 text-[11px] font-bold">취소</motion.button>
+                <motion.button onClick={exitDuet} whileTap={TAP} transition={SPRING} className="glass-dark shrink-0 rounded-2xl px-3 py-2.5 text-[11px] font-bold tiny:px-2">취소</motion.button>
               </motion.div>
             )}
             {!busy && duet === 'result' && (
-              <motion.div key="dres" {...pop} transition={{ ...SPRING_SOFT, delay: 1 }} className="absolute inset-x-3 bottom-3 flex gap-2">
-                <motion.button onClick={() => exportReel()} whileTap={{ scale: 0.96 }} transition={SPRING} className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-[18px] bg-gradient-to-r from-[#7C5CFF] to-[#3B8CFF] text-[13.5px] font-extrabold shadow-[0_8px_24px_rgba(100,90,255,.45),inset_0_1px_0_rgba(255,255,255,.35)]">
+              <motion.div key="dres" {...pop} transition={{ ...SPRING_SOFT, delay: 1 }} className="absolute inset-x-3 bottom-3 flex gap-2 tiny:inset-x-2 tiny:bottom-2 tiny:gap-1">
+                <motion.button onClick={() => exportReel()} whileTap={{ scale: 0.96 }} transition={SPRING} className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-[18px] whitespace-nowrap tiny:h-10 tiny:gap-1 bg-gradient-to-r from-[#7C5CFF] to-[#3B8CFF] text-[13.5px] tiny:text-[11.5px] font-extrabold shadow-[0_8px_24px_rgba(100,90,255,.45),inset_0_1px_0_rgba(255,255,255,.35)]">
                   <FilmIcon size={18} /> 듀엣 릴스 저장
                 </motion.button>
-                <motion.button onClick={resetRounds} whileTap={TAP} transition={SPRING} className="glass-dark rounded-[18px] px-4 text-[12px] font-bold">처음부터</motion.button>
+                <motion.button onClick={resetRounds} whileTap={TAP} transition={SPRING} className="glass-dark shrink-0 rounded-[18px] px-4 text-[12px] font-bold whitespace-nowrap tiny:px-2 tiny:text-[11px]">처음부터</motion.button>
               </motion.div>
             )}
           </AnimatePresence>
@@ -584,7 +585,7 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
 
       {/* 하단 컨트롤 */}
       <section className="flex shrink-0 items-start justify-between gap-3">
-        <motion.button onClick={listen} disabled={(busy && phase !== 'cue') || !assets} whileTap={TAP} transition={SPRING} className="glass mt-3.5 flex h-[76px] flex-1 flex-col items-center justify-center gap-1 rounded-[24px] text-white disabled:opacity-45">
+        <motion.button onClick={listen} disabled={(busy && phase !== 'cue') || !assets} whileTap={TAP} transition={SPRING} className="glass mt-3.5 flex h-[76px] short:mt-2.5 short:h-[66px] flex-1 flex-col items-center justify-center gap-1 rounded-[24px] text-white disabled:opacity-45">
           <span className="text-[20px] leading-none">🔊</span>
           <span className="text-[11px] leading-tight font-bold">제시음 듣기</span>
         </motion.button>
@@ -605,7 +606,7 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
           disabled={!r1 || busy}
           whileTap={TAP}
           transition={SPRING}
-          className={`mt-3.5 flex h-[76px] flex-1 flex-col items-center justify-center gap-1 rounded-[24px] text-white disabled:opacity-45 ${r1 ? 'glass-strong glow-border' : 'glass'}`}
+          className={`mt-3.5 flex h-[76px] short:mt-2.5 short:h-[66px] flex-1 flex-col items-center justify-center gap-1 rounded-[24px] text-white disabled:opacity-45 ${r1 ? 'glass-strong glow-border' : 'glass'}`}
         >
           <span className="text-[20px] leading-none">🔥</span>
           <span className="text-[11px] leading-tight font-bold">친구에게<br />도전장 보내기</span>

@@ -273,11 +273,11 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
   }
 
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-[460px] flex-col gap-3 px-5 pt-[max(.9rem,env(safe-area-inset-top))] pb-[max(.8rem,env(safe-area-inset-bottom))] select-none">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-[460px] flex-col gap-3 px-5 pt-[max(.9rem,env(safe-area-inset-top))] pb-[max(.8rem,env(safe-area-inset-bottom))] select-none short:gap-2">
       {/* 헤더 + 캐릭터 선택 */}
       <header className="shrink-0">
         <StudioHeader mode="voice" onMode={onMode} onHome={onHome} onPro={onPro} disabled={recording || busy} />
-        <div className="h-2.5" />
+        <div className="h-2.5 short:h-1.5" />
         <CharacterPicker value={charId} onChange={selectChar} disabled={recording || busy} />
       </header>
 
@@ -291,8 +291,8 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
           <AnimatePresence>
             {/* 목소리 모드 */}
             {!busy && !recording && sprites && (
-              <motion.div key="voice" {...pop} className="absolute inset-x-0 top-[20%] flex justify-center">
-                <div className="glass-dark flex gap-0.5 rounded-full p-1">
+              <motion.div key="voice" {...pop} className="absolute inset-x-0 top-[20%] flex flex-col items-center gap-1.5 tiny:top-[17.5%] tiny:gap-1">
+                <div className="glass-dark flex gap-0.5 rounded-full p-1 tiny:rounded-[18px] tiny:p-0.5">
                   {VOICE_MODES.map((m) => (
                     <motion.button
                       key={m.id}
@@ -300,17 +300,31 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
                       whileTap={TAP}
                       transition={SPRING}
                       aria-pressed={voiceMode === m.id}
-                      className="relative rounded-full px-2.5 py-1 text-[11px] font-bold"
+                      className="relative rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap tiny:rounded-2xl tiny:px-2 tiny:text-[10px] tiny:leading-[1.3]"
                     >
                       {voiceMode === m.id && (
-                        <motion.span layoutId="voice-active" transition={SPRING_SOFT} className="glass-strong absolute inset-0 rounded-full" />
+                        <motion.span layoutId="voice-active" transition={SPRING_SOFT} className="glass-strong absolute inset-0 rounded-[inherit]" />
                       )}
                       <span className={`relative ${voiceMode === m.id ? 'text-white' : 'text-white/55'}`}>
-                        {m.emoji} {m.name}
+                        {m.emoji} <span className="tiny:block">{m.name}</span>
                       </span>
                     </motion.button>
                   ))}
                 </div>
+                {/* 안내 문구는 선택 버튼과 같은 세로줄에 둔다: 위치를 %로 따로 잡으면 작은 화면에서 서로 겹친다 */}
+                {phase === 'idle' && (
+                  <div className="pointer-events-none text-center text-[12px] font-semibold whitespace-nowrap text-white/80 drop-shadow-[0_2px_6px_rgba(0,0,0,.7)] tiny:text-[10.5px]">
+                    아래 버튼을 누르고 말해보세요<span className="tiny:hidden"> (최대 {MAX_RECORD_SEC}초)</span>
+                    <div className="mt-0.5 text-[10.5px] font-medium text-white/50 tiny:hidden">자막은 눌러서 바로 수정할 수 있어요</div>
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+            {/* 작은 무대에서는 둘째 줄이 캐릭터 얼굴을 가려서, 하단 자막 아래 빈 곳으로 옮긴다 */}
+            {phase === 'idle' && sprites && (
+              <motion.div key="idle-hint" {...pop} className="pointer-events-none absolute inset-x-0 bottom-2 hidden text-center text-[9.5px] font-medium whitespace-nowrap text-white/60 tiny:block">
+                최대 {MAX_RECORD_SEC}초 · 자막은 눌러서 수정
               </motion.div>
             )}
 
@@ -323,12 +337,6 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
             {recording && (
               <motion.div key="rec-hint" {...pop} className="absolute inset-x-0 top-[21%] flex justify-center">
                 <span className="glass-dark rounded-full px-3.5 py-1.5 text-[12px] font-bold">지금 말해보세요! {char.emoji} 가 듣고 있어요</span>
-              </motion.div>
-            )}
-            {phase === 'idle' && sprites && (
-              <motion.div key="idle-hint" {...pop} className="pointer-events-none absolute inset-x-0 top-[27.5%] text-center text-[12px] font-semibold text-white/80 drop-shadow-[0_2px_6px_rgba(0,0,0,.7)]">
-                아래 버튼을 누르고 말해보세요 (최대 {MAX_RECORD_SEC}초)
-                <div className="mt-0.5 text-[10.5px] font-medium text-white/50">자막은 눌러서 바로 수정할 수 있어요</div>
               </motion.div>
             )}
             {phase === 'processing' && (
@@ -384,7 +392,7 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
           whileTap={TAP}
           animate={{ scale: hasVoice && !busy && !recording ? 1 : 0.97 }}
           transition={SPRING}
-          className={`mt-3.5 flex h-[76px] flex-1 flex-col items-center justify-center gap-1 rounded-[24px] text-white transition-opacity disabled:opacity-45 ${
+          className={`mt-3.5 flex h-[76px] short:mt-2.5 short:h-[66px] flex-1 flex-col items-center justify-center gap-1 rounded-[24px] text-white transition-opacity disabled:opacity-45 ${
             hasVoice ? 'glass-strong glow-border' : 'glass'
           }`}
         >
@@ -406,7 +414,7 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
           disabled={busy}
           whileTap={TAP}
           transition={SPRING}
-          className="glass mt-3.5 flex h-[76px] flex-1 flex-col items-center justify-center gap-1 rounded-[24px] text-white disabled:opacity-45"
+          className="glass mt-3.5 flex h-[76px] short:mt-2.5 short:h-[66px] flex-1 flex-col items-center justify-center gap-1 rounded-[24px] text-white disabled:opacity-45"
         >
           <LinkIcon size={22} />
           <span className="text-[11px] leading-tight font-bold">친구에게<br />링크 공유</span>

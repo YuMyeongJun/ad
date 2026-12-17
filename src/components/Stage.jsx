@@ -37,7 +37,7 @@ export default function Stage({ sprites, live, captions, onCaption, hideCaptions
   return (
     <div
       ref={boxRef}
-      className="glow-border relative aspect-[9/16] w-[min(100cqw,calc(100cqh*9/16))] overflow-hidden rounded-[30px] bg-[#0d0e12] shadow-[0_20px_60px_rgba(0,0,0,.55),0_0_60px_rgba(110,90,255,.18)]"
+      className="glow-border @container relative aspect-[9/16] w-[min(100cqw,calc(100cqh*9/16))] overflow-hidden rounded-[30px] bg-[#0d0e12] shadow-[0_20px_60px_rgba(0,0,0,.55),0_0_60px_rgba(110,90,255,.18)]"
     >
       <canvas ref={canvasRef} width={STAGE_W} height={STAGE_H} className="absolute inset-0 h-full w-full" />
 

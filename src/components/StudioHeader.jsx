@@ -12,7 +12,7 @@ export const MODES = [
 export default function StudioHeader({ mode, onMode, onHome, onPro, disabled }) {
   return (
     <div>
-      <div className="mb-2.5 flex items-center justify-between px-1">
+      <div className="mb-2.5 flex items-center short:mb-1.5 justify-between px-1">
         <button onClick={onHome} aria-label="홈으로" className="flex items-center gap-2 text-[19px] font-extrabold tracking-tight">
           <span className="flex h-7 w-7 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#8E6BFF] to-[#3B8CFF] shadow-[0_4px_16px_rgba(120,100,255,.6),inset_0_1px_0_rgba(255,255,255,.4)]">
             <PlayIcon size={15} />
@@ -31,7 +31,7 @@ export default function StudioHeader({ mode, onMode, onHome, onPro, disabled }) 
             onClick={() => onMode(m.id)}
             whileTap={TAP}
             transition={SPRING}
-            className="relative flex-1 rounded-full py-2 text-[13px] font-extrabold disabled:opacity-60"
+            className="relative flex-1 rounded-full py-2 text-[13px] short:py-1.5 font-extrabold disabled:opacity-60"
           >
             {mode === m.id && <motion.span layoutId="mode-active" transition={SPRING_SOFT} className="glass-strong absolute inset-0 rounded-full" />}
             <span className={`relative ${mode === m.id ? 'text-white' : 'text-white/50'}`}>{m.label}</span>

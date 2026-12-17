@@ -6,6 +6,11 @@
   --color-ink: #0d0e12;
 }
 
+/* short: 세로가 짧은 화면(360x640~740, 375x667). 버튼·여백을 줄여 9:16 무대에 높이를 돌려준다
+   tiny:  무대 자체가 좁을 때(@container 기준). 무대 위 버튼 글자가 줄바꿈되지 않게 줄인다 */
+@custom-variant short (@media (max-height: 760px));
+@custom-variant tiny (@container (max-width: 235px));
+
 html, body, #root { height: 100%; }
 
 body {
