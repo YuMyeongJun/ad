@@ -129,6 +129,8 @@ export default function Challenge({ friend, onHome, onPro, onMode }) {
         video.playsInline = true
         video.srcObject = stream
         await video.play().catch(() => {})
+        // 재생을 기다리는 사이 아바타로 바꾸거나 화면을 나갔으면 카메라를 바로 끈다
+        if (cancelled) return stream.getTracks().forEach((t) => t.stop())
         camRef.current = { stream, video }
         live.camVideo = video
       } catch (e) {
