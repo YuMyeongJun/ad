@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { CHARACTER_MAP, buildSprites } from './engine/characters'
 import { getAudioContext, startRecording, playReel, micErrorMessage, MAX_RECORD_SEC } from './engine/audio'
 import { transformVoice, VOICE_MODES } from './engine/voice'
+import { outroOf } from './engine/scenes'
 import { buildShareUrl, pickVideoMime } from './engine/share'
 import CharacterPicker from './components/CharacterPicker'
+import ScenePicker from './components/ScenePicker'
 import Stage from './components/Stage'
 import VoiceOrb from './components/VoiceOrb'
 import AdBanner from './components/AdBanner'
@@ -22,6 +24,8 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
   const shared = initial
   const initialChar = shared?.charId || 'dino'
   const [charId, setCharId] = useState(initialChar)
+  const [sceneId, setSceneId] = useState(shared?.sceneId || 'basic') // 3D 캐릭터의 연출
+  const [can3d, setCan3d] = useState(true)
   const [captions, setCaptions] = useState(() => ({
     top: shared?.top || CHARACTER_MAP[initialChar].captions.top,
     bottom: shared?.bottom || CHARACTER_MAP[initialChar].captions.bottom,
@@ -44,6 +48,7 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
   }
   const live = liveRef.current
   live.charId = charId
+  live.sceneId = sceneId
   live.phase = phase
   live.captions = captions
 
@@ -61,6 +66,7 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
   }, [])
 
   live.onNotice = showToast
+  live.on3dFail = () => setCan3d(false)
 
   useEffect(() => {
     buildSprites()
@@ -96,7 +102,7 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
     if (!voice) return
     stopPlayback()
     getAudioContext()
-    const p = playReel(voice, live.charId)
+    const p = playReel(voice, live.charId, undefined, outroOf(CHARACTER_MAP[live.charId].is3d, live.sceneId))
     live.play = p
     live.analyser = p.analyser
     setPhase('playing')
@@ -208,7 +214,7 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
     setPhase('exporting')
     recorder.start(250)
     await new Promise((r) => setTimeout(r, 150))
-    const p = playReel(voiceRef.current, live.charId, dest)
+    const p = playReel(voiceRef.current, live.charId, dest, outroOf(char.is3d, sceneId))
     live.play = p
     live.analyser = p.analyser
     const progTimer = setInterval(() => {
@@ -242,7 +248,7 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
 
   /* ---------------- 링크 공유 ---------------- */
   const shareLink = async () => {
-    const url = buildShareUrl({ charId, top: captions.top, bottom: captions.bottom, voiceMode })
+    const url = buildShareUrl({ charId, sceneId, top: captions.top, bottom: captions.bottom, voiceMode })
     const char = CHARACTER_MAP[charId]
     const data = { title: '따라쟁이 릴스 🎬', text: `${char.emoji} ${char.full}가 내 말을 따라해요 ㅋㅋ 너도 만들어봐!`, url }
     if (navigator.share) {
@@ -289,6 +295,9 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
           )}
 
           <AnimatePresence>
+            {/* 3D 연출 선택 */}
+            {!busy && !recording && sprites && char.is3d && can3d && <ScenePicker key="scene" value={sceneId} onChange={setSceneId} />}
+
             {/* 목소리 모드 */}
             {!busy && !recording && sprites && (
               <motion.div key="voice" {...pop} className="absolute inset-x-0 top-[20%] flex justify-center">

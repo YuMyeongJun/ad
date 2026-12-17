@@ -1,6 +1,7 @@
 // 공유 링크: 캐릭터/자막/목소리 설정을 URL 해시에 담는다 (서버 불필요)
 import { CHARACTER_MAP } from './characters'
 import { VOICE_MODES } from './voice'
+import { isScene } from './scenes'
 
 export function readShared() {
   try {
@@ -8,14 +9,16 @@ export function readShared() {
     if (!p.has('c')) return null
     const c = CHARACTER_MAP[p.get('c')] ? p.get('c') : 'dino'
     const v = VOICE_MODES.some((m) => m.id === p.get('v')) ? p.get('v') : 'helium'
-    return { charId: c, top: (p.get('t') || '').slice(0, 40), bottom: (p.get('b') || '').slice(0, 40), voiceMode: v }
+    const s = isScene(p.get('s')) ? p.get('s') : 'basic' // 예전 링크에는 없다
+    return { charId: c, sceneId: s, top: (p.get('t') || '').slice(0, 40), bottom: (p.get('b') || '').slice(0, 40), voiceMode: v }
   } catch {
     return null
   }
 }
 
-export function buildShareUrl({ charId, top, bottom, voiceMode }) {
+export function buildShareUrl({ charId, sceneId, top, bottom, voiceMode }) {
   const p = new URLSearchParams({ c: charId, t: top, b: bottom, v: voiceMode })
+  if (CHARACTER_MAP[charId].is3d && sceneId && sceneId !== 'basic') p.set('s', sceneId)
   return `${location.origin}${location.pathname}#${p.toString()}`
 }
 

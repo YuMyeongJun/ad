@@ -258,143 +258,7 @@ export function createRenderer(canvas, sprites, live) {
     const phi = beats % 1
     const recording = live.phase === 'recording'
 
-    /* ---------- 배경 ---------- */
-    const grad = ctx.createLinearGradient(0, 0, 0, STAGE_H)
-    grad.addColorStop(0, bg.top)
-    grad.addColorStop(1, bg.bottom)
-    ctx.fillStyle = grad
-    ctx.fillRect(0, 0, STAGE_W, STAGE_H)
-
-    // 캐릭터 뒤 네온 글로우 (오로라)
-    const pulseK = playing ? Math.pow(1 - phi, 2) * 0.12 : recording ? level * 0.2 : 0
-    const glow = ctx.createRadialGradient(CHAR_X, 720, 40, CHAR_X, 720, 640)
-    glow.addColorStop(0, `rgba(${bg.glow},${0.62 + pulseK})`)
-    glow.addColorStop(0.45, `rgba(${bg.glow},${0.2 + pulseK * 0.5})`)
-    glow.addColorStop(1, `rgba(${bg.glow},0)`)
-    ctx.fillStyle = glow
-    ctx.fillRect(0, 0, STAGE_W, STAGE_H)
-    const ax = 150 + Math.sin(t * 0.4) * 90
-    const glowB = ctx.createRadialGradient(ax, 230, 0, ax, 230, 520)
-    glowB.addColorStop(0, `rgba(${bg.glow2},.34)`)
-    glowB.addColorStop(1, `rgba(${bg.glow2},0)`)
-    ctx.fillStyle = glowB
-    ctx.fillRect(0, 0, STAGE_W, STAGE_H)
-    const bx = 600 + Math.cos(t * 0.33) * 80
-    const glowC = ctx.createRadialGradient(bx, 1150, 0, bx, 1150, 460)
-    glowC.addColorStop(0, `rgba(${bg.glow2},.22)`)
-    glowC.addColorStop(1, `rgba(${bg.glow2},0)`)
-    ctx.fillStyle = glowC
-    ctx.fillRect(0, 0, STAGE_W, STAGE_H)
-
-    for (const s of stars) {
-      ctx.globalAlpha = 0.15 + 0.5 * Math.abs(Math.sin(t * 1.5 + s.p))
-      ctx.fillStyle = '#fff'
-      ctx.beginPath()
-      ctx.arc(s.x, s.y, s.r * 0.8, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    ctx.globalAlpha = 1
-
-    // 은은하게 회전하는 집중선
-    const rayRot = t * 0.1 + (playing ? beats * 0.12 : 0)
-    const RAYS = 14
-    ctx.save()
-    ctx.translate(CHAR_X, 720)
-    ctx.rotate(rayRot)
-    ctx.fillStyle = `rgba(255,255,255,${playing ? 0.045 : 0.028})`
-    for (let i = 0; i < RAYS; i++) {
-      const a0 = (i / RAYS) * Math.PI * 2
-      ctx.beginPath()
-      ctx.moveTo(0, 0)
-      ctx.arc(0, 0, 1200, a0, a0 + Math.PI / RAYS)
-      ctx.closePath()
-      ctx.fill()
-    }
-    ctx.restore()
-
-    // 비트 링 / 녹음 링
-    if (playing) {
-      const pulse = 1 - phi
-      ctx.strokeStyle = `rgba(${bg.glow},${0.6 * pulse})`
-      ctx.lineWidth = 10 * pulse + 2
-      ctx.beginPath()
-      ctx.arc(CHAR_X, 700, 200 + phi * 260, 0, Math.PI * 2)
-      ctx.stroke()
-    } else if (recording) {
-      for (let i = 0; i < 3; i++) {
-        const k = (t * 0.9 + i / 3) % 1
-        ctx.strokeStyle = `rgba(255,90,140,${(1 - k) * (0.22 + level * 0.6)})`
-        ctx.lineWidth = 6 + level * 14
-        ctx.beginPath()
-        ctx.arc(CHAR_X, 700, 180 + k * 260 + level * 60, 0, Math.PI * 2)
-        ctx.stroke()
-      }
-    }
-
-    // 무대 바닥 (빛나는 유리 디스크)
-    const fg = ctx.createRadialGradient(CHAR_X, 1040, 20, CHAR_X, 1040, 400)
-    fg.addColorStop(0, `rgba(${bg.floor},.5)`)
-    fg.addColorStop(0.6, `rgba(${bg.floor},.14)`)
-    fg.addColorStop(1, `rgba(${bg.floor},0)`)
-    ctx.save()
-    ctx.translate(CHAR_X, 1040)
-    ctx.scale(1, 0.24)
-    ctx.translate(-CHAR_X, -1040)
-    ctx.fillStyle = fg
-    ctx.beginPath()
-    ctx.arc(CHAR_X, 1040, 400, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.lineWidth = 3
-    ctx.strokeStyle = `rgba(255,255,255,.28)`
-    ctx.beginPath()
-    ctx.arc(CHAR_X, 1040, 300, 0, Math.PI * 2)
-    ctx.stroke()
-    ctx.strokeStyle = `rgba(${bg.floor},.5)`
-    ctx.beginPath()
-    ctx.arc(CHAR_X, 1040, 372, 0, Math.PI * 2)
-    ctx.stroke()
-    ctx.restore()
-
-    /* ---------- 파티클 ---------- */
-    ambientTimer -= dt
-    if (ambientTimer <= 0) {
-      ambientTimer = playing ? 0.35 : 0.9
-      spawn(char, 40 + Math.random() * (STAGE_W - 80), STAGE_H + 30, false)
-    }
-    if (playing) {
-      const bi = Math.floor(beats)
-      if (bi !== lastBeat) {
-        lastBeat = bi
-        const n = now < play.voicePerf || now > play.voiceEndPerf ? 2 : 3
-        for (let i = 0; i < n; i++) spawn(char, CHAR_X + (Math.random() - 0.5) * 200, 620, true)
-      }
-    } else lastBeat = -1
-
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i]
-      p.age += dt
-      if (p.age > p.life || p.y < -80) {
-        particles.splice(i, 1)
-        continue
-      }
-      p.vy += p.g * dt
-      p.x += p.vx * dt
-      p.y += p.vy * dt
-      p.rot += p.vr * dt
-      const fade = Math.min(1, (p.life - p.age) / 0.5)
-      ctx.globalAlpha = p.alpha * fade
-      ctx.save()
-      ctx.translate(p.x, p.y)
-      ctx.rotate(p.rot * 0.3)
-      ctx.font = `${p.size}px ${EMOJI_FONT}`
-      ctx.fillText(p.e, 0, 0)
-      ctx.restore()
-    }
-    ctx.globalAlpha = 1
-
-    /* ---------- 캐릭터 ---------- */
+    /* ---------- 포즈 ---------- */
     let pose
     let speaking = false
     if (playing) {
@@ -413,19 +277,171 @@ export function createRenderer(canvas, sprites, live) {
       asked3d = true
       loadCat3D().catch((e) => {
         console.warn('3D 캐릭터를 불러오지 못해 2D 로 표시합니다.', e)
+        live.on3dFail?.()
         live.onNotice?.('이 기기에서는 3D 를 쓸 수 없어 2D 로 보여드려요.')
       })
     }
-    if (char.is3d && cat3d && !cat3d.isLost()) {
-      const c = cat3d
-      const k = (100 * CHAR_SCALE) / c.unitPx
-      drawShadow(ctx, pose, CHAR_X, CHAR_BASE_Y, CHAR_SCALE)
-      const img = c.draw(pose, { now, level, blink, beats: playing ? beats : -1, speaking })
-      ctx.drawImage(img, CHAR_X - (c.width * k) / 2, CHAR_BASE_Y - c.footY * k, c.width * k, c.height * k)
-    } else drawCharacter(ctx, sp, char, pose, blink, CHAR_X, CHAR_BASE_Y, CHAR_SCALE)
+    const ready3d = char.is3d && cat3d && !cat3d.isLost()
+    // 컷신 장면은 하늘부터 캐릭터까지 3D 로 한 번에 그린다. 준비될 때까지는 기본 무대를 보여준다
+    const cutscene = ready3d && live.sceneId === 'duel' ? cat3d.duel() : null
+
+    if (cutscene) {
+      const toBeats = (perf) => (perf - play.startPerf) / 1000 / play.beatDur
+      // 저장 영상의 앞뒤 자투리에도 대기 화면이 섞이지 않게, 저장 중에는 첫 장면과 마지막 장면을 유지한다
+      const at = play ? toBeats(now) : live.phase === 'exporting' ? -0.5 : null
+      const voiceEnd = play ? toBeats(play.voiceEndPerf) : 2
+      const end = play ? toBeats(play.endPerf) : 5
+      ctx.drawImage(cutscene.draw(pose, { now, level, blink, beats: at, voiceEnd, end, speaking, recording }), 0, 0, STAGE_W, STAGE_H)
+      particles.length = 0
+    } else {
+      /* ---------- 배경 ---------- */
+      const grad = ctx.createLinearGradient(0, 0, 0, STAGE_H)
+      grad.addColorStop(0, bg.top)
+      grad.addColorStop(1, bg.bottom)
+      ctx.fillStyle = grad
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H)
+
+      // 캐릭터 뒤 네온 글로우 (오로라)
+      const pulseK = playing ? Math.pow(1 - phi, 2) * 0.12 : recording ? level * 0.2 : 0
+      const glow = ctx.createRadialGradient(CHAR_X, 720, 40, CHAR_X, 720, 640)
+      glow.addColorStop(0, `rgba(${bg.glow},${0.62 + pulseK})`)
+      glow.addColorStop(0.45, `rgba(${bg.glow},${0.2 + pulseK * 0.5})`)
+      glow.addColorStop(1, `rgba(${bg.glow},0)`)
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H)
+      const ax = 150 + Math.sin(t * 0.4) * 90
+      const glowB = ctx.createRadialGradient(ax, 230, 0, ax, 230, 520)
+      glowB.addColorStop(0, `rgba(${bg.glow2},.34)`)
+      glowB.addColorStop(1, `rgba(${bg.glow2},0)`)
+      ctx.fillStyle = glowB
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H)
+      const bx = 600 + Math.cos(t * 0.33) * 80
+      const glowC = ctx.createRadialGradient(bx, 1150, 0, bx, 1150, 460)
+      glowC.addColorStop(0, `rgba(${bg.glow2},.22)`)
+      glowC.addColorStop(1, `rgba(${bg.glow2},0)`)
+      ctx.fillStyle = glowC
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H)
+
+      for (const s of stars) {
+        ctx.globalAlpha = 0.15 + 0.5 * Math.abs(Math.sin(t * 1.5 + s.p))
+        ctx.fillStyle = '#fff'
+        ctx.beginPath()
+        ctx.arc(s.x, s.y, s.r * 0.8, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+
+      // 은은하게 회전하는 집중선
+      const rayRot = t * 0.1 + (playing ? beats * 0.12 : 0)
+      const RAYS = 14
+      ctx.save()
+      ctx.translate(CHAR_X, 720)
+      ctx.rotate(rayRot)
+      ctx.fillStyle = `rgba(255,255,255,${playing ? 0.045 : 0.028})`
+      for (let i = 0; i < RAYS; i++) {
+        const a0 = (i / RAYS) * Math.PI * 2
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        ctx.arc(0, 0, 1200, a0, a0 + Math.PI / RAYS)
+        ctx.closePath()
+        ctx.fill()
+      }
+      ctx.restore()
+
+      // 비트 링 / 녹음 링
+      if (playing) {
+        const pulse = 1 - phi
+        ctx.strokeStyle = `rgba(${bg.glow},${0.6 * pulse})`
+        ctx.lineWidth = 10 * pulse + 2
+        ctx.beginPath()
+        ctx.arc(CHAR_X, 700, 200 + phi * 260, 0, Math.PI * 2)
+        ctx.stroke()
+      } else if (recording) {
+        for (let i = 0; i < 3; i++) {
+          const k = (t * 0.9 + i / 3) % 1
+          ctx.strokeStyle = `rgba(255,90,140,${(1 - k) * (0.22 + level * 0.6)})`
+          ctx.lineWidth = 6 + level * 14
+          ctx.beginPath()
+          ctx.arc(CHAR_X, 700, 180 + k * 260 + level * 60, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+      }
+
+      // 무대 바닥 (빛나는 유리 디스크)
+      const fg = ctx.createRadialGradient(CHAR_X, 1040, 20, CHAR_X, 1040, 400)
+      fg.addColorStop(0, `rgba(${bg.floor},.5)`)
+      fg.addColorStop(0.6, `rgba(${bg.floor},.14)`)
+      fg.addColorStop(1, `rgba(${bg.floor},0)`)
+      ctx.save()
+      ctx.translate(CHAR_X, 1040)
+      ctx.scale(1, 0.24)
+      ctx.translate(-CHAR_X, -1040)
+      ctx.fillStyle = fg
+      ctx.beginPath()
+      ctx.arc(CHAR_X, 1040, 400, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.lineWidth = 3
+      ctx.strokeStyle = `rgba(255,255,255,.28)`
+      ctx.beginPath()
+      ctx.arc(CHAR_X, 1040, 300, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.strokeStyle = `rgba(${bg.floor},.5)`
+      ctx.beginPath()
+      ctx.arc(CHAR_X, 1040, 372, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+
+      /* ---------- 파티클 ---------- */
+      ambientTimer -= dt
+      if (ambientTimer <= 0) {
+        ambientTimer = playing ? 0.35 : 0.9
+        spawn(char, 40 + Math.random() * (STAGE_W - 80), STAGE_H + 30, false)
+      }
+      if (playing) {
+        const bi = Math.floor(beats)
+        if (bi !== lastBeat) {
+          lastBeat = bi
+          const n = now < play.voicePerf || now > play.voiceEndPerf ? 2 : 3
+          for (let i = 0; i < n; i++) spawn(char, CHAR_X + (Math.random() - 0.5) * 200, 620, true)
+        }
+      } else lastBeat = -1
+
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]
+        p.age += dt
+        if (p.age > p.life || p.y < -80) {
+          particles.splice(i, 1)
+          continue
+        }
+        p.vy += p.g * dt
+        p.x += p.vx * dt
+        p.y += p.vy * dt
+        p.rot += p.vr * dt
+        const fade = Math.min(1, (p.life - p.age) / 0.5)
+        ctx.globalAlpha = p.alpha * fade
+        ctx.save()
+        ctx.translate(p.x, p.y)
+        ctx.rotate(p.rot * 0.3)
+        ctx.font = `${p.size}px ${EMOJI_FONT}`
+        ctx.fillText(p.e, 0, 0)
+        ctx.restore()
+      }
+      ctx.globalAlpha = 1
+
+      /* ---------- 캐릭터 ---------- */
+      if (ready3d) {
+        const c = cat3d
+        const k = (100 * CHAR_SCALE) / c.unitPx
+        drawShadow(ctx, pose, CHAR_X, CHAR_BASE_Y, CHAR_SCALE)
+        const img = c.draw(pose, { now, level, blink, beats: playing ? beats : -1, speaking })
+        ctx.drawImage(img, CHAR_X - (c.width * k) / 2, CHAR_BASE_Y - c.footY * k, c.width * k, c.height * k)
+      } else drawCharacter(ctx, sp, char, pose, blink, CHAR_X, CHAR_BASE_Y, CHAR_SCALE)
+    }
 
     /* ---------- 오버레이 ---------- */
-    if (playing) {
+    if (playing && !cutscene) {
       // 비트 플래시
       ctx.fillStyle = `rgba(255,255,255,${Math.pow(1 - phi, 6) * 0.1})`
       ctx.fillRect(0, 0, STAGE_W, STAGE_H)
