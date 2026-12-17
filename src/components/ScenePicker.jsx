@@ -10,9 +10,9 @@ export default function ScenePicker({ value, onChange }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 4 }}
       transition={SPRING_SOFT}
-      className="absolute inset-x-0 bottom-[2.2%] flex justify-center"
+      className="absolute inset-x-0 bottom-[1.2%] flex justify-center"
     >
-      <div className="glass-dark flex gap-0.5 rounded-full p-1" role="radiogroup" aria-label="연출 선택">
+      <div className="glass-dark flex gap-0.5 rounded-full p-0.5" role="radiogroup" aria-label="연출 선택">
         {SCENES.map((s) => (
           <motion.button
             key={s.id}
@@ -21,7 +21,7 @@ export default function ScenePicker({ value, onChange }) {
             onClick={() => onChange(s.id)}
             whileTap={TAP}
             transition={SPRING}
-            className="relative rounded-full px-3 py-1 text-[11px] font-bold"
+            className="relative rounded-full px-3 py-0.5 text-[11px] font-bold"
           >
             {value === s.id && <motion.span layoutId="scene-active" transition={SPRING_SOFT} className="glass-strong absolute inset-0 rounded-full" />}
             <span className={`relative ${value === s.id ? 'text-white' : 'text-white/55'}`}>
