@@ -96,8 +96,9 @@ export async function startRecording() {
  * @param {AudioBuffer} voice
  * @param {string} songId 캐릭터 id
  * @param {MediaStreamAudioDestinationNode} [recordDest] 영상 저장 시 오디오를 함께 보낼 노드
+ * @param {number} [outroBeats] 목소리가 끝난 뒤 음악만 이어지는 박자 수
  */
-export function playReel(voice, songId, recordDest) {
+export function playReel(voice, songId, recordDest, outroBeats = OUTRO_BEATS) {
   const ac = getAudioContext()
   const master = ac.createGain()
   master.gain.value = 0.9
@@ -122,7 +123,7 @@ export function playReel(voice, songId, recordDest) {
   const startAt = ac.currentTime + 0.12
   const beat = beatDuration(songId)
   const voiceAt = startAt + beat * INTRO_BEATS
-  const endAt = voiceAt + voice.duration + beat * OUTRO_BEATS
+  const endAt = voiceAt + voice.duration + beat * outroBeats
   const bgm = startBgm(ac, bgmBus, songId, startAt, endAt)
 
   // 목소리 나오는 동안은 BGM 을 살짝 줄인다(덕킹)

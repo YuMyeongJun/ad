@@ -347,11 +347,11 @@ function buildCat() {
     o.castShadow = true
     o.receiveShadow = !o.material.isMeshBasicMaterial
   })
-  return { root, spin, neck, head, muzzle, ears, lids, pupils, brows, closed, mouth, tail, badge, armL: L.arm, armR: R.arm }
+  return { root, spin, neck, head, muzzle, ears, lids, pupils, brows, closed, mouth, tail, badge, armL: L.arm, armR: R.arm, handL: L.inner }
 }
 
 /**
- * @returns {{canvas: HTMLCanvasElement, footY: number, unitPx: number, draw: Function, isLost: () => boolean}}
+ * @returns {{canvas: HTMLCanvasElement, footY: number, unitPx: number, draw: Function, duel: Function, isLost: () => boolean}}
  */
 export function createCat3D() {
   const canvas = document.createElement('canvas')
@@ -399,25 +399,53 @@ export function createCat3D() {
   const foot = new THREE.Vector3(0, 0, 0).project(camera)
   const footY = ((1 - foot.y) / 2) * H
 
-  // 느린 기기에서는 해상도를 낮추고 그림자를 꺼서 녹화가 끊기지 않게 한다
+  // 느린 기기에서는 해상도를 낮추고 그림자를 꺼서 녹화가 끊기지 않게 한다. (단계별 내용은 장면마다 다르다)
   let slow = 0
   let quality = 0
   let last = 0
-  const watchSpeed = (now) => {
+  const watchSpeed = (now, max) => {
     const dt = now - last
     last = now
     if (dt > 250) return // 탭 전환 등
     slow = slow * 0.97 + (dt > 30 ? 1 : 0) * 0.03
-    if (slow < 0.6 || quality >= 2) return
+    if (slow < 0.6 || quality >= max) return
     quality++
     slow = 0
-    if (quality === 1) gl.setSize(W * 0.7, H * 0.7, false)
-    else key.castShadow = false
+    if (active === 'basic') applyBasic()
   }
+  const applyBasic = () => {
+    const k = quality >= 1 ? 0.7 : 1
+    gl.setSize(W * k, H * k, false)
+    key.castShadow = quality < 2
+  }
+
+  // 렌더러와 고양이는 하나만 만들어 두 장면이 번갈아 쓴다 (모바일은 WebGL 컨텍스트 수가 제한적)
+  let active = 'basic'
+  let duel = null
+  let duelLoading = null
 
   let open = 0
   let lid = 0
   let yaw = 0
+  /** 입모양·눈·눈썹 — 장면과 상관없이 목소리를 그대로 따라간다 */
+  const face = (pose, t, level, blink) => {
+    const want = pose.mouth === 0 ? 0 : Math.max(0.2, pose.mouth / 4)
+    open += (want - open) * 0.5
+    const talking = open > 0.07
+    const jaw = talking ? open * 0.1 : 0
+    cat.closed.visible = !talking
+    cat.mouth.group.visible = talking
+    if (talking) cat.mouth.set(open, jaw)
+    cat.muzzle.scale.y = MUZZLE.b + jaw
+    cat.muzzle.position.y = MUZZLE.y - jaw
+    lid += ((blink ? 1 : 0) - lid) * 0.6
+    for (const l of cat.lids) l.rotation.x = 0.12 - level * 0.45 + lid * 1.4
+    for (const p of cat.pupils) {
+      p.rotation.y = 0.28 + Math.sin(t * 0.7) * 0.2
+      p.visible = lid < 0.55 // 눈동자가 눈꺼풀보다 튀어나와 있어 감을 때는 숨긴다
+    }
+    cat.brows.forEach((b) => (b.position.y = level * 0.08))
+  }
   return {
     canvas,
     width: W,
@@ -425,9 +453,35 @@ export function createCat3D() {
     footY,
     unitPx,
     isLost: () => lost,
+    /** '칼퇴 결투' 장면. 처음 부르면 불러오기를 시작하고, 준비될 때까지는 null */
+    duel() {
+      duelLoading ??= import('./duel3d')
+        .then((m) => {
+          const d = m.createDuel({ gl, canvas, cat, face, environment: scene.environment })
+          duel = {
+            leave: d.leave,
+            draw(pose, o) {
+              if (active !== 'duel') {
+                active = 'duel'
+                d.enter()
+              }
+              watchSpeed(o.now, 3)
+              return d.draw(pose, o, quality)
+            },
+          }
+        })
+        .catch((e) => console.warn('결투 장면을 불러오지 못해 기본 무대로 표시합니다.', e))
+      return duel
+    },
     /** 2D 캐릭터와 같은 pose 를 받아 3D 로 그린다. beats 는 재생 중일 때만 0 이상 */
     draw(pose, { now, level, blink, beats = -1, speaking = false }) {
-      watchSpeed(now)
+      if (active !== 'basic') {
+        active = 'basic'
+        duel?.leave()
+        scene.add(cat.root)
+        applyBasic()
+      }
+      watchSpeed(now, 2)
       const t = now / 1000
       const dancing = beats >= 0
       const { root, spin, neck } = cat
@@ -463,21 +517,7 @@ export function createCat3D() {
         e.rotation.z = -s * (0.36 + level * 0.18 + Math.max(0, Math.sin(t * 1.7 + i * 2) - 0.96) * 4)
       })
 
-      // 표정
-      const want = pose.mouth === 0 ? 0 : Math.max(0.2, pose.mouth / 4)
-      open += (want - open) * 0.5
-      const talking = open > 0.07
-      const jaw = talking ? open * 0.1 : 0
-      cat.closed.visible = !talking
-      cat.mouth.group.visible = talking
-      if (talking) cat.mouth.set(open, jaw)
-      cat.muzzle.scale.y = MUZZLE.b + jaw
-      cat.muzzle.position.y = MUZZLE.y - jaw
-      lid += ((blink ? 1 : 0) - lid) * 0.6
-      for (const l of cat.lids) l.rotation.x = 0.12 - level * 0.45 + lid * 1.4
-      for (const p of cat.pupils) p.rotation.y = 0.28 + Math.sin(t * 0.7) * 0.2
-      cat.brows.forEach((b) => (b.position.y = level * 0.08))
-
+      face(pose, t, level, blink)
       gl.render(scene, camera)
       return canvas
     },

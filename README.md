@@ -26,6 +26,8 @@ npm run build    # dist/ 를 아무 정적 호스팅(GitHub Pages, Netlify 등)�
 | --- | --- |
 | `characters.js` | 캐릭터 SVG 레이어(몸/팔/머리 × 입모양 5단계 × 눈깜빡임) |
 | `cat3d.js` | 3D 직장냥이 (three.js, 코드로 만든 모델). 고를 때만 불러오고, 안 되는 기기는 2D 로 표시 |
+| `scenes.js` | 3D 캐릭터의 연출 목록(기본·칼퇴 결투), 배경 영상 자리(`BACKDROPS`) |
+| `duel3d.js` · `duelFx.js` | '칼퇴 결투' 컷신: 박자에 맞춘 카메라 컷·타격 정지 / 하늘·눈보라·불길·참격 셰이더와 화면 후처리. 연출을 고를 때만 로드 |
 | `renderer.js` | 목소리 변조 모드 9:16 캔버스 렌더러, 캐릭터 포즈/그리기 공용 함수 |
 | `audio.js` | 마이크 PCM 녹음, 재생, 음량 측정 |
 | `voice.js` | 그레인 피치시프트(헬륨), 리샘플(다람쥐), 링모듈레이션(외계인) |
@@ -42,6 +44,7 @@ npm run build    # dist/ 를 아무 정적 호스팅(GitHub Pages, Netlify 등)�
 - `src/config.js` — 공식 SNS 주소, 운영자/개인정보 보호책임자 정보(개인정보처리방침에 표시)
 - 결제: `src/App.jsx` 의 `subscribe()` 에 PG 결제창 연동 (현재는 "준비 중" 안내만 표시)
 - 광고: `AdBanner.jsx`(320×50), `UnlockGate.jsx`(리워드 광고) 의 자리표시자를 실제 광고 SDK 로 교체
+- (선택) 칼퇴 결투 배경 영상: 파일을 `public/backdrops/` 에 넣고 `src/engine/scenes.js` 의 `BACKDROPS.duel.src` 에 `'backdrops/파일.mp4'` 로 적기. 비워두면 코드로 그린 하늘을 씁니다
 - 유튜브·인스타·틱톡 자동 업로드는 각 플랫폼 계정 연동(서버·API 심사)이 필요 — 현재 화면에는 "준비 중"으로만 표시하고, "인스타에 올리기"는 캡션 복사 + 기기 공유 시트로 연결 (캡션은 `src/config.js` 의 `SHARE_CAPTION`)
 
 ## 배포 (GitHub Pages)
