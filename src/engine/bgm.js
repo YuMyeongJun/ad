@@ -30,6 +30,8 @@ export const SONGS = {
   },
 }
 
+SONGS.cat3d = SONGS.cat
+
 export const beatDuration = (songId) => 60 / (SONGS[songId] || SONGS.dino).bpm
 
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12)

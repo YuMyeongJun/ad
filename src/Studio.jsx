@@ -60,6 +60,8 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
     toastTimer.current = setTimeout(() => setToast(''), ms)
   }, [])
 
+  live.onNotice = showToast
+
   useEffect(() => {
     buildSprites()
       .then(setSprites)

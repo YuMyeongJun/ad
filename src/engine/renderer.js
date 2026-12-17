@@ -86,13 +86,25 @@ export function dancePose(beats, level, speaking) {
   }
 }
 
-/** 발 위치(cx, baseY)를 기준으로 캐릭터를 그린다 */
-export function drawCharacter(ctx, sp, char, pose, blink, cx, baseY, scale) {
-  const { x, y, rot, sx, sy, armL, armR, head, headY, mouth } = pose
+function drawShadow(ctx, { x, y }, cx, baseY, scale) {
   ctx.fillStyle = 'rgba(0,0,0,.38)'
   ctx.beginPath()
   ctx.ellipse(cx + x, baseY + 6, 114 * scale * (1 + y / 160), 18 * scale * (1 + y / 200), 0, 0, Math.PI * 2)
   ctx.fill()
+}
+
+/* ------------------------------ 3D 캐릭터 (고를 때만 불러온다) ------------------------------ */
+let cat3d = null // 준비된 3D 캐릭터
+let cat3dLoading = null
+function loadCat3D() {
+  cat3dLoading ??= import('./cat3d').then((m) => (cat3d = m.createCat3D()))
+  return cat3dLoading
+}
+
+/** 발 위치(cx, baseY)를 기준으로 캐릭터를 그린다 */
+export function drawCharacter(ctx, sp, char, pose, blink, cx, baseY, scale) {
+  const { x, y, rot, sx, sy, armL, armR, head, headY, mouth } = pose
+  drawShadow(ctx, pose, cx, baseY, scale)
 
   ctx.save()
   ctx.translate(cx + x, baseY + y)
@@ -201,6 +213,7 @@ export function createRenderer(canvas, sprites, live) {
   let ambientTimer = 0
   let level = 0
   let lastChar = live.charId
+  let asked3d = false
 
   const spawn = (char, x, y, burst) => {
     const a = burst ? Math.random() * Math.PI * 2 : 0
@@ -383,8 +396,9 @@ export function createRenderer(canvas, sprites, live) {
 
     /* ---------- 캐릭터 ---------- */
     let pose
+    let speaking = false
     if (playing) {
-      const speaking = now >= play.voicePerf && now <= play.voiceEndPerf + 120
+      speaking = now >= play.voicePerf && now <= play.voiceEndPerf + 120
       pose = dancePose(beats, level, speaking)
     } else if (recording) pose = talkPose(t, level)
     else pose = idlePose(t)
@@ -394,7 +408,21 @@ export function createRenderer(canvas, sprites, live) {
       blinkUntil = now + 130
       nextBlink = now + 1800 + Math.random() * 3200
     }
-    drawCharacter(ctx, sp, char, pose, now < blinkUntil ? 1 : 0, CHAR_X, CHAR_BASE_Y, CHAR_SCALE)
+    const blink = now < blinkUntil ? 1 : 0
+    if (char.is3d && !asked3d) {
+      asked3d = true
+      loadCat3D().catch((e) => {
+        console.warn('3D 캐릭터를 불러오지 못해 2D 로 표시합니다.', e)
+        live.onNotice?.('이 기기에서는 3D 를 쓸 수 없어 2D 로 보여드려요.')
+      })
+    }
+    if (char.is3d && cat3d && !cat3d.isLost()) {
+      const c = cat3d
+      const k = (100 * CHAR_SCALE) / c.unitPx
+      drawShadow(ctx, pose, CHAR_X, CHAR_BASE_Y, CHAR_SCALE)
+      const img = c.draw(pose, { now, level, blink, beats: playing ? beats : -1, speaking })
+      ctx.drawImage(img, CHAR_X - (c.width * k) / 2, CHAR_BASE_Y - c.footY * k, c.width * k, c.height * k)
+    } else drawCharacter(ctx, sp, char, pose, blink, CHAR_X, CHAR_BASE_Y, CHAR_SCALE)
 
     /* ---------- 오버레이 ---------- */
     if (playing) {

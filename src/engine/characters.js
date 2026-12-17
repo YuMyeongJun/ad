@@ -231,7 +231,11 @@ const ALIEN = (() => {
   }
 })()
 
-export const CHARACTERS = [DINO, CAT, ALIEN]
+/* 🐱 3D 직장냥이 — 그림은 cat3d.js 가 그리고, 자막·배경·파티클·BGM 은 직장냥이 것을 그대로 쓴다.
+   3D 를 불러오는 동안이나 지원하지 않는 기기에서는 2D 직장냥이 그림(base)으로 보인다. */
+const CAT3D = { ...CAT, id: 'cat3d', base: 'cat', is3d: true, tag: '입체', name: '3D 냥이', full: '3D 직장인 고양이' }
+
+export const CHARACTERS = [DINO, CAT, CAT3D, ALIEN]
 export const CHARACTER_MAP = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]))
 
 export function svgString(char, layer, scale = 1, blink = 0, level = 0) {
@@ -287,7 +291,7 @@ export function buildSprites(scale = 1.6) {
 async function buildSpritesOnce(scale) {
   const out = {}
   await Promise.all(
-    CHARACTERS.map(async (char) => {
+    CHARACTERS.filter((c) => !c.base).map(async (char) => {
       const [body, armL, armR] = await Promise.all(
         ['body', 'armL', 'armR'].map((l) => rasterize(svgString(char, l, scale), scale)),
       )
@@ -302,5 +306,6 @@ async function buildSpritesOnce(scale) {
       out[char.id] = { body, armL, armR, head }
     }),
   )
+  for (const c of CHARACTERS) if (c.base) out[c.id] = out[c.base]
   return out
 }

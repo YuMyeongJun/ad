@@ -24,7 +24,7 @@ export const PLANS = {
   free: {
     name: "무료",
     price: "0원",
-    features: ["광고 포함", "영상에 워터마크 표시", "기본 캐릭터 3종"],
+    features: ["광고 포함", "영상에 워터마크 표시", "기본 캐릭터 4종"],
   },
   pro: {
     name: "PRO",

@@ -1,7 +1,7 @@
 # 따라쟁이 릴스 🎬
 
 말하면 캐릭터가 **헬륨 목소리 + 8비트 BGM**으로 춤추며 따라하는 9:16 숏폼 릴스 메이커.
-React + Tailwind CSS, 백엔드 없이 브라우저 내장 기능(Web Audio · Canvas · MediaRecorder · Web Share)만 사용합니다.
+React + Tailwind CSS, 백엔드 없이 브라우저 내장 기능(Web Audio · Canvas · WebGL · MediaRecorder · Web Share)만 사용합니다.
 
 ## 실행
 
@@ -25,6 +25,7 @@ npm run build    # dist/ 를 아무 정적 호스팅(GitHub Pages, Netlify 등)�
 | 파일 | 역할 |
 | --- | --- |
 | `characters.js` | 캐릭터 SVG 레이어(몸/팔/머리 × 입모양 5단계 × 눈깜빡임) |
+| `cat3d.js` | 3D 직장냥이 (three.js, 코드로 만든 모델). 고를 때만 불러오고, 안 되는 기기는 2D 로 표시 |
 | `renderer.js` | 목소리 변조 모드 9:16 캔버스 렌더러, 캐릭터 포즈/그리기 공용 함수 |
 | `audio.js` | 마이크 PCM 녹음, 재생, 음량 측정 |
 | `voice.js` | 그레인 피치시프트(헬륨), 리샘플(다람쥐), 링모듈레이션(외계인) |
