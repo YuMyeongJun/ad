@@ -12,7 +12,7 @@ export default function Toast({ message, z = 50 }) {
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: -20, opacity: 0, scale: 0.95 }}
             transition={SPRING_SOFT}
-            className="glass-dark glow-border rounded-3xl px-5 py-3 text-center text-[13px] leading-snug font-bold text-white shadow-[0_12px_40px_rgba(0,0,0,.5)]"
+            className="glass-dark glow-border rounded-3xl px-5 py-3 text-center text-[13px] leading-snug font-bold break-keep text-white shadow-[0_12px_40px_rgba(0,0,0,.5)]"
           >
             {message}
           </motion.div>

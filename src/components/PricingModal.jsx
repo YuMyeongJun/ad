@@ -35,6 +35,12 @@ export default function PricingModal({ open, onClose, onSubscribe }) {
             {PLANS.pro.features.map((f) => (
               <li key={f} className="flex gap-2"><Check on /> {f}</li>
             ))}
+            {/* 아직 없는 기능은 체크 표시 없이 "준비 중"으로 구분한다 */}
+            {PLANS.pro.upcoming.map((f) => (
+              <li key={f} className="flex items-center gap-2 text-white/45">
+                <span className="shrink-0 rounded-md border border-white/20 px-1.5 py-px text-[10px] font-bold">준비 중</span> {f}
+              </li>
+            ))}
           </ul>
         </motion.div>
 
@@ -42,7 +48,7 @@ export default function PricingModal({ open, onClose, onSubscribe }) {
           PRO 구독하기 · {PLANS.pro.price}
         </motion.button>
         <p className="text-center text-[11px] leading-relaxed text-white/40">
-          부가세 포함 · 언제든 해지 가능. 결제 및 자동 업로드는 정식 오픈 시 제공됩니다.
+          부가세 포함 · 언제든 해지 가능. 결제는 정식 오픈 준비 중이고, 자동 업로드는 아직 제공되지 않아요.
         </p>
       </div>
     </Modal>

@@ -42,7 +42,7 @@ npm run build    # dist/ 를 아무 정적 호스팅(GitHub Pages, Netlify 등)�
 - `src/config.js` — 공식 SNS 주소, 운영자/개인정보 보호책임자 정보(개인정보처리방침에 표시)
 - 결제: `src/App.jsx` 의 `subscribe()` 에 PG 결제창 연동 (현재는 "준비 중" 안내만 표시)
 - 광고: `AdBanner.jsx`(320×50), `UnlockGate.jsx`(리워드 광고) 의 자리표시자를 실제 광고 SDK 로 교체
-- 유튜브·인스타·틱톡 자동 업로드는 각 플랫폼 계정 연동(서버·API 심사)이 필요 — 현재는 기기 공유 시트/다운로드로 연결
+- 유튜브·인스타·틱톡 자동 업로드는 각 플랫폼 계정 연동(서버·API 심사)이 필요 — 현재 화면에는 "준비 중"으로만 표시하고, "인스타에 올리기"는 캡션 복사 + 기기 공유 시트로 연결 (캡션은 `src/config.js` 의 `SHARE_CAPTION`)
 
 ## 배포 (GitHub Pages)
 
