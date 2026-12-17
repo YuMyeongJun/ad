@@ -827,7 +827,8 @@ export function createPost(gl, w, h) {
       if (uShock.z < 1.) {
         vec2 d = (uv - uShock.xy) * vec2(AR, 1.);
         float r = length(d), w = uShock.z * 1.1;
-        float k = exp(-pow((r - w) * 14., 2.)) * (1. - uShock.z) * smoothstep(.08, .34, r); // 한가운데(고양이)는 일그러지지 않게
+        float q = (r - w) * 14.;
+        float k = exp(-q * q) * (1. - uShock.z) * smoothstep(.08, .34, r); // 한가운데(고양이)는 일그러지지 않게
         uv -= normalize(d + .0001) / vec2(AR, 1.) * k * .04;
       }
       vec2 c = uv - vec2(.5, .54);
@@ -849,8 +850,11 @@ export function createPost(gl, w, h) {
       float vig = smoothstep(1.02, .3, length((vUv - .5) * vec2(.92, 1.06)));
       col *= mix(.28, 1., vig);
       // 자막 자리는 살짝 눌러서 글자가 항상 읽히게 한다
-      float cap = exp(-pow((vUv.y - .866) * 13., 2.)) * .3 + exp(-pow((vUv.y - .134) * 11., 2.)) * .42;
-      cap += uCalm * .4 * exp(-pow((vUv.y - .71) * 11., 2.)); // 대기 화면의 안내 문구 자리
+      // (음수의 pow 는 GLSL 에서 정의되지 않아 일부 휴대폰에서 화면이 검게 나올 수 있다 → 직접 곱한다)
+      vec3 band = (vUv.y - vec3(.866, .134, .71)) * vec3(13., 11., 11.);
+      band = exp(-band * band);
+      float cap = band.x * .3 + band.y * .42;
+      cap += uCalm * .4 * band.z; // 대기 화면의 안내 문구 자리
       col *= 1. - cap;
       if (uImpact > .01) {
         float b = smoothstep(.34, .42, dot(col, vec3(.3, .5, .2)));

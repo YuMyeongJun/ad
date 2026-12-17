@@ -274,6 +274,7 @@ export function createDuel({ gl, canvas, cat, face, environment }) {
   let burstAge = 9
   let burstMax = 5
   let lastBeat = -1
+  let lastAt = null // 직전 프레임의 재생 위치
   let lastCut = null
   let struck = false
   let strikeAge = 0
@@ -285,6 +286,7 @@ export function createDuel({ gl, canvas, cat, face, environment }) {
   let headYaw = 0
   const arm = { L: [0, -0.5], R: [-0.3, 0.2], sword: 0.5, lean: 0 }
   const look = new THREE.Vector3()
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const v = new THREE.Vector3()
 
   const slash = (x, y, z, size, roll, { hot = 0, dur = 0.5, tilt = 0, flip = 1 } = {}) => {
@@ -332,6 +334,9 @@ export function createDuel({ gl, canvas, cat, face, environment }) {
   }
 
   return {
+    setEnvironment(texture) {
+      scene.environment = texture
+    },
     enter() {
       applied = -1
       last = 0
@@ -361,6 +366,12 @@ export function createDuel({ gl, canvas, cat, face, environment }) {
 
       /* ---------- 시간: 타격 정지와 느린 화면 ---------- */
       if (!playing && lastCut) reset()
+      if (playing && lastAt !== null && beats < lastAt) {
+        // 재생 중에 저장하거나 목소리를 바꾸면 대기 화면 없이 처음부터 다시 시작한다
+        reset()
+        dawn = 0
+      }
+      lastAt = beats
       const strikeAt = finale + 0.5
       let speed = 1
       if (stop > 0) {
@@ -466,6 +477,9 @@ export function createDuel({ gl, canvas, cat, face, environment }) {
       for (const p of cat.pupils) p.rotation.y = 0.04
       gear.flutter(T, wind)
 
+      // '동작 줄이기'를 켠 사람에게는 흔들림·번쩍임·번개를 빼고 보여준다
+      if (reduced.matches) trauma = kick = flash = impact = bolt = 0
+
       /* ---------- 카메라 ---------- */
       const settle = kick * kick
       const a = shot.a + settle * 0.1 * (cut?.m || 1)
@@ -488,7 +502,7 @@ export function createDuel({ gl, canvas, cat, face, environment }) {
       nextBolt -= dt
       if (nextBolt < 0) {
         nextBolt = 3 + Math.random() * 4
-        bolt = 0.5
+        bolt = reduced.matches ? 0 : 0.5
       }
       const flick = bolt * (0.7 + 0.3 * Math.sin(t * 60))
       back.color.setRGB(1, mix(0.16, 0.5, dawn), mix(0.05, 0.16, dawn))

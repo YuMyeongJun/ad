@@ -66,7 +66,18 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
   }, [])
 
   live.onNotice = showToast
-  live.on3dFail = () => setCan3d(false)
+  live.on3d = (ok) => {
+    live.failed3d = !ok
+    setCan3d(ok)
+  }
+  live.onSceneFail = () => {
+    setSceneId('basic')
+    showToast('결투 장면을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 골라주세요.', 4000)
+  }
+  const selectScene = (id) => {
+    setSceneId(id)
+    if (id === 'duel' && id !== sceneId) showToast('⚡ 화면이 번쩍이고 흔들리는 장면이에요', 2600)
+  }
 
   useEffect(() => {
     buildSprites()
@@ -75,7 +86,11 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
         console.error(e)
         showToast('캐릭터를 불러오지 못했어요. 새로고침 해주세요.', 5000)
       })
-    if (shared?.fromShare) setTimeout(() => showToast('친구가 보낸 릴스 템플릿이에요! 녹음해서 따라해 보세요 🎤', 3500), 400)
+    if (shared?.fromShare)
+      setTimeout(() => {
+        if (live.failed3d) return // 3D 를 못 불러왔다는 안내를 덮지 않는다
+        showToast(`친구가 보낸 릴스 템플릿이에요! 녹음해서 따라해 보세요 🎤${shared.sceneId === 'duel' ? ' (번쩍이는 장면 주의 ⚡)' : ''}`, 3500)
+      }, 400)
   }, [showToast]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------------- 캐릭터 / 자막 ---------------- */
@@ -296,7 +311,7 @@ export default function Studio({ initial, onHome, onPro, onMode }) {
 
           <AnimatePresence>
             {/* 3D 연출 선택 */}
-            {!busy && !recording && sprites && char.is3d && can3d && <ScenePicker key="scene" value={sceneId} onChange={setSceneId} />}
+            {!busy && !recording && sprites && char.is3d && can3d && <ScenePicker key="scene" value={sceneId} onChange={selectScene} />}
 
             {/* 목소리 모드 */}
             {!busy && !recording && sprites && (

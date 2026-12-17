@@ -97,7 +97,15 @@ function drawShadow(ctx, { x, y }, cx, baseY, scale) {
 let cat3d = null // 준비된 3D 캐릭터
 let cat3dLoading = null
 function loadCat3D() {
-  cat3dLoading ??= import('./cat3d').then((m) => (cat3d = m.createCat3D()))
+  cat3dLoading ??= import('./cat3d')
+    .catch((e) => {
+      throw Object.assign(e, { offline: true }) // 파일을 못 받은 것과 기기가 3D 를 못 쓰는 것을 구분한다
+    })
+    .then((m) => (cat3d = m.createCat3D()))
+    .catch((e) => {
+      cat3dLoading = null // 다음에 다시 고르면 재시도한다
+      throw e
+    })
   return cat3dLoading
 }
 
@@ -243,6 +251,7 @@ export function createRenderer(canvas, sprites, live) {
     if (live.charId !== lastChar) {
       lastChar = live.charId
       particles.length = 0 // 캐릭터가 바뀌면 이전 캐릭터의 파티클 제거
+      asked3d = false
     }
     const sp = sprites[live.charId]
     const bg = char.bg
@@ -275,15 +284,15 @@ export function createRenderer(canvas, sprites, live) {
     const blink = now < blinkUntil ? 1 : 0
     if (char.is3d && !asked3d) {
       asked3d = true
-      loadCat3D().catch((e) => {
+      loadCat3D().then(() => live.on3d?.(true), (e) => {
         console.warn('3D 캐릭터를 불러오지 못해 2D 로 표시합니다.', e)
-        live.on3dFail?.()
-        live.onNotice?.('이 기기에서는 3D 를 쓸 수 없어 2D 로 보여드려요.')
+        live.on3d?.(false)
+        live.onNotice?.(e?.offline ? '3D 를 불러오지 못해 2D 로 보여드려요. 인터넷 연결을 확인하고 다시 골라주세요.' : '이 기기에서는 3D 를 쓸 수 없어 2D 로 보여드려요.', 4000)
       })
     }
     const ready3d = char.is3d && cat3d && !cat3d.isLost()
     // 컷신 장면은 하늘부터 캐릭터까지 3D 로 한 번에 그린다. 준비될 때까지는 기본 무대를 보여준다
-    const cutscene = ready3d && live.sceneId === 'duel' ? cat3d.duel() : null
+    const cutscene = ready3d && live.sceneId === 'duel' ? cat3d.duel(live.onSceneFail) : null
 
     if (cutscene) {
       const toBeats = (perf) => (perf - play.startPerf) / 1000 / play.beatDur

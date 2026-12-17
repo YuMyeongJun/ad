@@ -367,13 +367,20 @@ export function createCat3D() {
     e.preventDefault()
     lost = true
   })
-  canvas.addEventListener('webglcontextrestored', () => (lost = false))
+  canvas.addEventListener('webglcontextrestored', () => {
+    // 주변광은 GPU 에서 한 번만 구워 두는 그림이라, 컨텍스트가 되살아나면 다시 만들어야 얼굴이 어둡지 않다
+    lightUp()
+    lost = false
+  })
 
   const scene = new THREE.Scene()
-  const pmrem = new THREE.PMREMGenerator(gl)
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  const lightUp = () => {
+    const pmrem = new THREE.PMREMGenerator(gl)
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    pmrem.dispose()
+    duel?.setEnvironment(scene.environment)
+  }
   scene.environmentIntensity = 0.38
-  pmrem.dispose()
   const key = new THREE.DirectionalLight('#FFF1E2', 2.3)
   key.position.set(-2.6, 7, 6)
   key.castShadow = true
@@ -407,7 +414,8 @@ export function createCat3D() {
     const dt = now - last
     last = now
     if (dt > 250) return // 탭 전환 등
-    slow = slow * 0.97 + (dt > 30 ? 1 : 0) * 0.03
+    // 40ms: 저전력 모드처럼 30fps(33ms)로 고정된 휴대폰은 느린 것이 아니므로 화질을 유지한다
+    slow = slow * 0.97 + (dt > 40 ? 1 : 0) * 0.03
     if (slow < 0.6 || quality >= max) return
     quality++
     slow = 0
@@ -423,6 +431,8 @@ export function createCat3D() {
   let active = 'basic'
   let duel = null
   let duelLoading = null
+  let duelRetryAt = 0
+  lightUp()
 
   let open = 0
   let lid = 0
@@ -454,12 +464,14 @@ export function createCat3D() {
     unitPx,
     isLost: () => lost,
     /** '칼퇴 결투' 장면. 처음 부르면 불러오기를 시작하고, 준비될 때까지는 null */
-    duel() {
+    duel(onFail) {
+      if (performance.now() < duelRetryAt) return null
       duelLoading ??= import('./duel3d')
         .then((m) => {
           const d = m.createDuel({ gl, canvas, cat, face, environment: scene.environment })
           duel = {
             leave: d.leave,
+            setEnvironment: d.setEnvironment,
             draw(pose, o) {
               if (active !== 'duel') {
                 active = 'duel'
@@ -470,7 +482,12 @@ export function createCat3D() {
             },
           }
         })
-        .catch((e) => console.warn('결투 장면을 불러오지 못해 기본 무대로 표시합니다.', e))
+        .catch((e) => {
+          console.warn('결투 장면을 불러오지 못해 기본 무대로 표시합니다.', e)
+          duelLoading = null // 다시 고르면 재시도한다
+          duelRetryAt = performance.now() + 1000
+          onFail?.()
+        })
       return duel
     },
     /** 2D 캐릭터와 같은 pose 를 받아 3D 로 그린다. beats 는 재생 중일 때만 0 이상 */
