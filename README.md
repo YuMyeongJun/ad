@@ -47,6 +47,21 @@ npm run build    # dist/ 를 아무 정적 호스팅(GitHub Pages, Netlify 등)�
 - (선택) 칼퇴 결투 배경 영상: 파일을 `public/backdrops/` 에 넣고 `src/engine/scenes.js` 의 `BACKDROPS.duel.src` 에 `'backdrops/파일.mp4'` 로 적기. 비워두면 코드로 그린 하늘을 씁니다
 - 유튜브·인스타·틱톡 자동 업로드는 각 플랫폼 계정 연동(서버·API 심사)이 필요 — 현재 화면에는 "준비 중"으로만 표시하고, "인스타에 올리기"는 캡션 복사 + 기기 공유 시트로 연결 (캡션은 `src/config.js` 의 `SHARE_CAPTION`)
 
+## 영상 조립 도구 (`tools/`)
+
+웹 앱과 별개로, AI 로 뽑은 컷 영상을 내 컴퓨터에서 한 편으로 묶는 스크립트입니다. `ffmpeg` 와 `whisper-cli`(`brew install whisper-cpp`) 가 필요합니다.
+
+```bash
+# 컷 폴더(01.mp4, 02.mp4 …)를 이어 붙이고 배경음악·내레이션·자막을 얹기 → cuts-final.mp4
+tools/assemble.sh cuts -m bgm.mp3 -n narration.mp3 -s
+tools/assemble.sh cuts --size 1080x1920        # 릴스 세로
+
+# 영상·음성의 말소리를 글(.txt)과 자막(.srt)으로 받아 적기
+tools/transcribe.sh video.mp4 ko
+```
+
+옵션 전체는 `tools/assemble.sh --help`. whisper 모델은 `~/.cache/whisper-cpp/` 에 두고, 다른 모델을 쓰려면 `WHISPER_MODEL` 에 경로를 넣습니다.
+
 ## 배포 (GitHub Pages)
 
 `.github/workflows/deploy-pages.yml` 이 푸시할 때마다 빌드 후 Pages 에 배포합니다.
